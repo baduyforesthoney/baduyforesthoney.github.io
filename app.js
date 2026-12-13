@@ -1,4 +1,4 @@
-// Baduy Forest Honey — Storefront & PWA App (v6)
+// Baduy Forest Honey — Storefront & PWA App (v7)
 
 const WHATSAPP_NUMBER = '6281321615334';
 
@@ -240,7 +240,14 @@ const PAYMENTS = [
   { id: 'card', name: 'Debit / Credit Card' }
 ];
 
-// Sanitize legacy orders so old NaN test receipts are removed automatically
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
 function loadCleanOrders() {
   try {
     const saved = JSON.parse(localStorage.getItem('bf_orders') || '[]');
@@ -255,6 +262,20 @@ function loadCleanOrders() {
   }
 }
 
+function loadShipping() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('bf_shipping') || 'null');
+    if (saved && typeof saved === 'object') {
+      return {
+        name: saved.name || '',
+        phone: saved.phone || '',
+        address: saved.address || ''
+      };
+    }
+  } catch {}
+  return { name: '', phone: '', address: '' };
+}
+
 // State
 let state = {
   tab: 'shop',
@@ -264,6 +285,7 @@ let state = {
   clubTier: localStorage.getItem('bf_club') || null,
   user: JSON.parse(localStorage.getItem('bf_user') || 'null'),
   orders: loadCleanOrders(),
+  shipping: loadShipping(),
   courier: 'jnt',
   payment: 'gopay',
   customBox: {
@@ -286,6 +308,12 @@ function saveState() {
   if (state.user) localStorage.setItem('bf_user', JSON.stringify(state.user));
   else localStorage.removeItem('bf_user');
   localStorage.setItem('bf_orders', JSON.stringify(state.orders));
+  localStorage.setItem('bf_shipping', JSON.stringify(state.shipping));
+}
+
+function updateShipping(field, value) {
+  state.shipping[field] = value;
+  localStorage.setItem('bf_shipping', JSON.stringify(state.shipping));
 }
 
 function getActiveTier() {
@@ -300,11 +328,18 @@ function updateBagBadge() {
 
 // Build WhatsApp Order URL
 function buildWhatsAppUrl(order) {
+  const recipientLine = order.recipientName
+    ? `*Recipient:* ${order.recipientName}${order.recipientPhone ? ` (${order.recipientPhone})` : ''}`
+    : order.customer
+    ? `*Customer:* ${order.customer}`
+    : null;
+
   const lines = [
     'Hello Baduy Forest Honey! I would like to confirm my order:',
     '',
     `*Order ID:* ${order.id}`,
-    order.customer ? `*Customer:* ${order.customer}` : null,
+    recipientLine,
+    order.address ? `*Delivery Address:* ${order.address}` : null,
     `*Items:* ${order.items}`,
     order.discountText ? `*Member Discount:* ${order.discountText}` : null,
     `*Courier:* ${order.courier} (${order.shippingText || 'Standard'})`,
@@ -367,7 +402,7 @@ function renderShop() {
   if (!filtered.length) {
     grid.innerHTML = `
       <div class="col-span-2 text-center py-12 text-stone-400 text-sm">
-        No honey matched "${state.search}". Try searching "Red", "Black", or "280g".
+        No honey matched "${escapeHtml(state.search)}". Try searching "Red", "Black", or "280g".
       </div>`;
     return;
   }
@@ -502,8 +537,8 @@ function renderHampers() {
         </div>
 
         <div>
-          <label class="block text-[11px] font-semibold uppercase tracking-wider text-stone-500 mb-1">4. Greeting Card Note (Optional)</label>
-          <input type="text" value="${state.customBox.note.replace(/"/g, '&quot;')}" oninput="state.customBox.note = this.value"
+           <label class="block text-[11px] font-semibold uppercase tracking-wider text-stone-500 mb-1">4. Greeting Card Note (Optional)</label>
+          <input type="text" value="${escapeHtml(state.customBox.note)}" oninput="state.customBox.note = this.value"
             placeholder="e.g., Warmest wishes for Eid / Corporate Gift..."
             class="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs text-stone-800" />
         </div>
@@ -544,8 +579,7 @@ function addCustomBoxToBag() {
       qty: 1
     });
   }
-
-saveState();
+  saveState();
   updateBagBadge();
   showToast('Custom Duo Box added to bag');
 }
@@ -586,7 +620,7 @@ function openProductModal(id) {
       </div>
     </div>`;
   modal.classList.remove('hidden');
-}
+    }
 
 function openHamperModal(id, imgIndex = 0) {
   const h = HAMPERS.find(item => item.id === id);
@@ -678,6 +712,12 @@ function updateQty(idx, delta) {
 }
 
 function openBagModal() {
+  if (!state.shipping.name && state.user && state.user.name && state.user.name !== 'Baduy Forest Customer') {
+    state.shipping.name = state.user.name;
+  }
+  if (!state.shipping.phone && state.user && state.user.contact && state.user.contact.startsWith('+62')) {
+    state.shipping.phone = state.user.contact;
+  }
   renderBagModal();
   const modal = document.getElementById('bag-modal');
   if (modal) modal.classList.remove('hidden');
@@ -686,8 +726,7 @@ function openBagModal() {
 function closeBagModal() {
   const modal = document.getElementById('bag-modal');
   if (modal) modal.classList.add('hidden');
-}
-
+        }
 function renderBagModal() {
   const body = document.getElementById('bag-modal-body');
   if (!body) return;
@@ -712,7 +751,7 @@ function renderBagModal() {
   const total = subtotal - discount + shipping;
 
   body.innerHTML = `
-    <div class="space-y-3 max-h-60 overflow-y-auto pr-1">
+    <div class="space-y-3 max-h-48 overflow-y-auto pr-1">
       ${state.bag
         .map(
           (item, idx) => `
@@ -733,26 +772,56 @@ function renderBagModal() {
     </div>
 
     <div class="mt-4 pt-3 border-t border-stone-200 space-y-3">
-      <div>
-        <label class="block text-[11px] font-semibold uppercase tracking-wider text-stone-500 mb-1">Delivery Courier</label>
-        <select onchange="state.courier = this.value; renderBagModal();"
-          class="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs text-stone-800">
-          ${COURIERS.map(
-            c => `<option value="${c.id}" ${state.courier === c.id ? 'selected' : ''}>
-              ${c.name} (${c.eta}) — ${tier && tier.freeShipping ? 'FREE' : formatRp(c.fee)}
-            </option>`
-          ).join('')}
-        </select>
+      <!-- Recipient & Shipping Address -->
+      <div class="bg-stone-50 rounded-xl p-3 border border-stone-200/80 space-y-2.5">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-forest">Recipient & Delivery Address</div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[10px] font-semibold uppercase tracking-wider text-stone-500 mb-1">Recipient Name *</label>
+            <input id="checkout-name" type="text" value="${escapeHtml(state.shipping.name)}"
+              oninput="updateShipping('name', this.value)"
+              placeholder="Full name"
+              class="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs text-stone-800 focus:outline-none focus:border-forest" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-semibold uppercase tracking-wider text-stone-500 mb-1">WhatsApp / Phone</label>
+            <input id="checkout-phone" type="tel" value="${escapeHtml(state.shipping.phone)}"
+              oninput="updateShipping('phone', this.value)"
+              placeholder="0812..."
+              class="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs text-stone-800 focus:outline-none focus:border-forest" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-[10px] font-semibold uppercase tracking-wider text-stone-500 mb-1">Full Address (Street, District, City, Postal Code) *</label>
+          <textarea id="checkout-address" rows="2"
+            oninput="updateShipping('address', this.value)"
+            placeholder="e.g., Jl. Dago Asri No. 12, Coblong, Kota Bandung 40135"
+            class="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs text-stone-800 focus:outline-none focus:border-forest resize-none">${escapeHtml(state.shipping.address)}</textarea>
+        </div>
       </div>
 
-      <div>
-        <label class="block text-[11px] font-semibold uppercase tracking-wider text-stone-500 mb-1">Payment Method</label>
-        <select onchange="state.payment = this.value"
-          class="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs text-stone-800">
-          ${PAYMENTS.map(
-            p => `<option value="${p.id}" ${state.payment === p.id ? 'selected' : ''}>${p.name}</option>`
-          ).join('')}
-        </select>
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="block text-[11px] font-semibold uppercase tracking-wider text-stone-500 mb-1">Courier</label>
+          <select onchange="state.courier = this.value; renderBagModal();"
+            class="w-full rounded-xl border border-stone-200 bg-stone-50 px-2.5 py-2 text-xs text-stone-800">
+            ${COURIERS.map(
+              c => `<option value="${c.id}" ${state.courier === c.id ? 'selected' : ''}>
+                ${c.name} (${tier && tier.freeShipping ? 'FREE' : formatRp(c.fee)})
+              </option>`
+            ).join('')}
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-semibold uppercase tracking-wider text-stone-500 mb-1">Payment</label>
+          <select onchange="state.payment = this.value"
+            class="w-full rounded-xl border border-stone-200 bg-stone-50 px-2.5 py-2 text-xs text-stone-800">
+            ${PAYMENTS.map(
+              p => `<option value="${p.id}" ${state.payment === p.id ? 'selected' : ''}>${p.name}</option>`
+            ).join('')}
+          </select>
+        </div>
       </div>
 
       <div class="bg-stone-50 rounded-xl p-3 space-y-1.5 text-xs">
@@ -787,7 +856,23 @@ function renderBagModal() {
 
 function placeOrder() {
   if (!state.bag.length) return;
-  const subtotal = state.bag.reduce((sum, i) => sum + i.price * i.qty, 0);
+
+  const recipientName = (state.shipping.name || '').trim();
+  const recipientPhone = (state.shipping.phone || '').trim();
+  const address = (state.shipping.address || '').trim();
+
+  if (!recipientName) {
+    showToast('Please enter recipient name');
+    document.getElementById('checkout-name')?.focus();
+    return;
+  }
+  if (!address) {
+    showToast('Please enter full delivery address');
+    document.getElementById('checkout-address')?.focus();
+    return;
+  }
+
+const subtotal = state.bag.reduce((sum, i) => sum + i.price * i.qty, 0);
   const tier = getActiveTier();
   const discount = tier ? Math.round(subtotal * (tier.discount / 100)) : 0;
   const courierObj = COURIERS.find(c => c.id === state.courier) || COURIERS[0];
@@ -798,6 +883,9 @@ function placeOrder() {
   const order = {
     id: 'BF-' + Math.floor(100000 + Math.random() * 900000),
     date: new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }),
+    recipientName,
+    recipientPhone,
+    address,
     customer: state.user ? `${state.user.name} (${state.user.contact})` : '',
     items: state.bag.map(i => `${i.name} ×${i.qty}`).join(', '),
     discountText: tier ? `−${formatRp(discount)} (${tier.name} ${tier.discount}% OFF)` : '',
@@ -865,7 +953,7 @@ function renderClub() {
         </button>
       </div>`;
     }).join('');
-                                   }
+}
 
 function activateTier(id) {
   state.clubTier = id;
@@ -883,8 +971,8 @@ function renderAccount() {
     ? `<div class="bg-white rounded-2xl border border-stone-200 p-4 flex items-center justify-between">
         <div>
           <span class="text-[11px] uppercase tracking-wider text-forest font-semibold">Signed In</span>
-          <h3 class="font-serif text-lg font-semibold text-stone-900">${state.user.name}</h3>
-          <p class="text-xs text-stone-500">${state.user.contact}</p>
+          <h3 class="font-serif text-lg font-semibold text-stone-900">${escapeHtml(state.user.name)}</h3>
+          <p class="text-xs text-stone-500">${escapeHtml(state.user.contact)}</p>
         </div>
         <button onclick="signOutUser()" class="px-3.5 py-2 rounded-full border border-stone-200 text-xs font-medium text-stone-600">
           Sign Out
@@ -921,13 +1009,20 @@ function renderAccount() {
           o => `
         <div class="bg-stone-50 rounded-xl p-3 border border-stone-200/70 space-y-1.5">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-bold text-stone-900">${o.id}</span>
+            <span class="text-xs font-bold text-stone-900">${escapeHtml(o.id)}</span>
             <span class="text-xs font-bold text-stone-900">${formatRp(o.total)}</span>
           </div>
-          <p class="text-[11px] text-stone-500 leading-relaxed">${o.items}</p>
+          <p class="text-[11px] text-stone-600 leading-relaxed">${escapeHtml(o.items)}</p>
+          ${
+            o.address
+              ? `<p class="text-[11px] text-stone-500 leading-snug">📍 ${escapeHtml(o.recipientName || '')}${
+                  o.recipientPhone ? ` (${escapeHtml(o.recipientPhone)})` : ''
+                } — ${escapeHtml(o.address)}</p>`
+              : ''
+          }
           <div class="flex items-center justify-between pt-1 text-[11px]">
-            <span class="text-stone-400">${o.courier} • ${o.payment}</span>
-            <button onclick="sendOrderWhatsApp('${o.id}')" class="text-forest font-semibold">
+            <span class="text-stone-400">${escapeHtml(o.courier)} • ${escapeHtml(o.payment)}</span>
+            <button onclick="sendOrderWhatsApp('${escapeHtml(o.id)}')" class="text-forest font-semibold">
               Send via WhatsApp →
             </button>
           </div>
@@ -945,7 +1040,8 @@ function renderAccount() {
       </div>
       ${ordersHtml}
     </div>`;
-}
+    }
+
 
 function signInGoogle() {
   state.user = { name: 'Baduy Forest Customer', contact: 'Signed in via Google' };
@@ -962,6 +1058,8 @@ function signInPhone() {
     return;
   }
   state.user = { name, contact: `+62 ${phone}` };
+  if (!state.shipping.name) state.shipping.name = name;
+  if (!state.shipping.phone) state.shipping.phone = `+62 ${phone}`;
   saveState();
   renderAccount();
   showToast('OTP verified — welcome!');
@@ -1017,3 +1115,5 @@ document.addEventListener('DOMContentLoaded', () => {
   updateBagBadge();
   renderShop();
 });
+
+
