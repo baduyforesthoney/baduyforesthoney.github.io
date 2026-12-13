@@ -874,7 +874,7 @@ function renderAccount() {
         <div class="bg-stone-50 rounded-xl p-3 border border-stone-200/70 space-y-1">
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold text-stone-900">${o.id}</span>
-            <span class="text-xs font-bold text-stone-900">${formatRp(o.total)}</span>
+            <span class="text-xs font-bold text-stone-900">${formatRp(Number(o.total || o.amount || o.grandTotal || 0))}</span>
           </div>
           <p class="text-[11px] text-stone-500 leading-relaxed">${o.items}</p>
           <div class="flex items-center justify-between pt-1 text-[11px]">
