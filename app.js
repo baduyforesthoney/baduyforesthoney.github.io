@@ -1,4 +1,6 @@
-// Baduy Forest Honey — Storefront & PWA App (v5)
+// Baduy Forest Honey — Storefront & PWA App (v6)
+
+const WHATSAPP_NUMBER = '6281321615334';
 
 const PRODUCTS = [
   {
@@ -238,6 +240,21 @@ const PAYMENTS = [
   { id: 'card', name: 'Debit / Credit Card' }
 ];
 
+// Sanitize legacy orders so old NaN test receipts are removed automatically
+function loadCleanOrders() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('bf_orders') || '[]');
+    if (!Array.isArray(saved)) return [];
+    const valid = saved.filter(o => o && typeof o.total === 'number' && !Number.isNaN(o.total));
+    if (valid.length !== saved.length) {
+      localStorage.setItem('bf_orders', JSON.stringify(valid));
+    }
+    return valid;
+  } catch {
+    return [];
+  }
+}
+
 // State
 let state = {
   tab: 'shop',
@@ -246,11 +263,11 @@ let state = {
   bag: JSON.parse(localStorage.getItem('bf_bag') || '[]'),
   clubTier: localStorage.getItem('bf_club') || null,
   user: JSON.parse(localStorage.getItem('bf_user') || 'null'),
-  orders: JSON.parse(localStorage.getItem('bf_orders') || '[]'),
+  orders: loadCleanOrders(),
   courier: 'jnt',
   payment: 'gopay',
   customBox: {
-    style: 'black', // 'black' (170k) or 'ivory' (199k)
+    style: 'black',
     jar1: 'Red Honey 280g',
     jar2: 'Black Honey 280g',
     note: ''
@@ -258,7 +275,8 @@ let state = {
 };
 
 function formatRp(num) {
-  return 'Rp ' + Math.round(num).toLocaleString('id-ID');
+  const safe = Number(num);
+  return 'Rp ' + (Number.isFinite(safe) ? Math.round(safe) : 0).toLocaleString('id-ID');
 }
 
 function saveState() {
@@ -278,6 +296,31 @@ function updateBagBadge() {
   const count = state.bag.reduce((sum, item) => sum + item.qty, 0);
   const el = document.getElementById('bag-count');
   if (el) el.textContent = count;
+}
+
+// Build WhatsApp Order URL
+function buildWhatsAppUrl(order) {
+  const lines = [
+    'Hello Baduy Forest Honey! I would like to confirm my order:',
+    '',
+    `*Order ID:* ${order.id}`,
+    order.customer ? `*Customer:* ${order.customer}` : null,
+    `*Items:* ${order.items}`,
+    order.discountText ? `*Member Discount:* ${order.discountText}` : null,
+    `*Courier:* ${order.courier} (${order.shippingText || 'Standard'})`,
+    `*Payment:* ${order.payment}`,
+    `*Total:* *${formatRp(order.total)}*`,
+    '',
+    'Please share payment / delivery confirmation. Thank you!'
+  ].filter(Boolean);
+
+  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join('\n'))}`;
+}
+
+function sendOrderWhatsApp(orderId) {
+  const order = state.orders.find(o => o.id === orderId);
+  if (!order) return;
+  window.open(buildWhatsAppUrl(order), '_blank');
 }
 
 // Navigation
@@ -460,7 +503,7 @@ function renderHampers() {
 
         <div>
           <label class="block text-[11px] font-semibold uppercase tracking-wider text-stone-500 mb-1">4. Greeting Card Note (Optional)</label>
-          <input type="text" value="${state.customBox.note}" oninput="state.customBox.note = this.value"
+          <input type="text" value="${state.customBox.note.replace(/"/g, '&quot;')}" oninput="state.customBox.note = this.value"
             placeholder="e.g., Warmest wishes for Eid / Corporate Gift..."
             class="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs text-stone-800" />
         </div>
@@ -485,8 +528,9 @@ function addCustomBoxToBag() {
   const isIvory = state.customBox.style === 'ivory';
   const price = isIvory ? 199000 : 170000;
   const boxLabel = isIvory ? 'Embossed Ivory Duo Box' : 'Matte Black Duo Box';
-  const noteSuffix = state.customBox.note.trim() ? ` • Note: "${state.customBox.note.trim()}"` : '';
-  const customId = `custom-${state.customBox.style}-${state.customBox.jar1}-${state.customBox.jar2}-${state.customBox.note.trim()}`;
+  const noteClean = state.customBox.note.trim();
+  const noteSuffix = noteClean ? ` • Note: "${noteClean}"` : '';
+  const customId = `custom-${state.customBox.style}-${state.customBox.jar1}-${state.customBox.jar2}-${noteClean}`;
 
   const existing = state.bag.find(i => i.id === customId);
   if (existing) {
@@ -500,7 +544,8 @@ function addCustomBoxToBag() {
       qty: 1
     });
   }
-  saveState();
+
+saveState();
   updateBagBadge();
   showToast('Custom Duo Box added to bag');
 }
@@ -623,9 +668,8 @@ function addToBag(id, type) {
   showToast(`${item.name} added to bag`);
 }
 
-function updateQty(id, delta) {
-  const idx = state.bag.findIndex(i => i.id === id);
-  if (idx === -1) return;
+function updateQty(idx, delta) {
+  if (idx < 0 || idx >= state.bag.length) return;
   state.bag[idx].qty += delta;
   if (state.bag[idx].qty <= 0) state.bag.splice(idx, 1);
   saveState();
@@ -671,7 +715,7 @@ function renderBagModal() {
     <div class="space-y-3 max-h-60 overflow-y-auto pr-1">
       ${state.bag
         .map(
-          item => `
+          (item, idx) => `
         <div class="flex items-center gap-3 bg-stone-50 p-2.5 rounded-xl border border-stone-200/70">
           <img src="${item.image}" alt="${item.name}" class="w-14 h-14 rounded-lg object-cover bg-stone-900 shrink-0" />
           <div class="flex-1 min-w-0">
@@ -679,9 +723,9 @@ function renderBagModal() {
             <p class="text-xs text-forest font-semibold mt-0.5">${formatRp(item.price)}</p>
           </div>
           <div class="flex items-center gap-1.5">
-            <button onclick="updateQty('${item.id.replace(/'/g, "\\'")}', -1)" class="w-7 h-7 rounded-full bg-white border border-stone-200 text-xs font-bold">−</button>
+            <button onclick="updateQty(${idx}, -1)" class="w-7 h-7 rounded-full bg-white border border-stone-200 text-xs font-bold">−</button>
             <span class="text-xs font-semibold w-5 text-center">${item.qty}</span>
-            <button onclick="updateQty('${item.id.replace(/'/g, "\\'")}', 1)" class="w-7 h-7 rounded-full bg-forest text-white text-xs font-bold">+</button>
+            <button onclick="updateQty(${idx}, 1)" class="w-7 h-7 rounded-full bg-forest text-white text-xs font-bold">+</button>
           </div>
         </div>`
         )
@@ -736,7 +780,7 @@ function renderBagModal() {
 
       <button onclick="placeOrder()"
         class="w-full py-3.5 rounded-full bg-forest text-white text-sm font-semibold shadow-md active:scale-95 transition">
-        Place Order • ${formatRp(total)}
+        Place Order via WhatsApp • ${formatRp(total)}
       </button>
     </div>`;
 }
@@ -754,7 +798,10 @@ function placeOrder() {
   const order = {
     id: 'BF-' + Math.floor(100000 + Math.random() * 900000),
     date: new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }),
+    customer: state.user ? `${state.user.name} (${state.user.contact})` : '',
     items: state.bag.map(i => `${i.name} ×${i.qty}`).join(', '),
+    discountText: tier ? `−${formatRp(discount)} (${tier.name} ${tier.discount}% OFF)` : '',
+    shippingText: shipping === 0 ? 'FREE' : formatRp(shipping),
     courier: courierObj.name,
     payment: paymentObj.name,
     total,
@@ -767,7 +814,8 @@ function placeOrder() {
   updateBagBadge();
   closeBagModal();
   switchTab('account');
-  showToast(`Order ${order.id} confirmed!`);
+  showToast(`Order ${order.id} created — opening WhatsApp...`);
+  window.open(buildWhatsAppUrl(order), '_blank');
 }
 
 // Apiary Club Rendering
@@ -817,7 +865,7 @@ function renderClub() {
         </button>
       </div>`;
     }).join('');
-}
+                                   }
 
 function activateTier(id) {
   state.clubTier = id;
@@ -871,15 +919,17 @@ function renderAccount() {
     ? state.orders
         .map(
           o => `
-        <div class="bg-stone-50 rounded-xl p-3 border border-stone-200/70 space-y-1">
+        <div class="bg-stone-50 rounded-xl p-3 border border-stone-200/70 space-y-1.5">
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold text-stone-900">${o.id}</span>
-            <span class="text-xs font-bold text-stone-900">${formatRp(Number(o.total || o.amount || o.grandTotal || 0))}</span>
+            <span class="text-xs font-bold text-stone-900">${formatRp(o.total)}</span>
           </div>
           <p class="text-[11px] text-stone-500 leading-relaxed">${o.items}</p>
           <div class="flex items-center justify-between pt-1 text-[11px]">
             <span class="text-stone-400">${o.courier} • ${o.payment}</span>
-            <span class="text-forest font-semibold">${o.status} →</span>
+            <button onclick="sendOrderWhatsApp('${o.id}')" class="text-forest font-semibold">
+              Send via WhatsApp →
+            </button>
           </div>
         </div>`
         )
@@ -891,7 +941,7 @@ function renderAccount() {
     <div class="bg-white rounded-2xl border border-stone-200 p-4 space-y-3">
       <div class="flex items-center justify-between">
         <span class="text-[11px] font-bold uppercase tracking-wider text-stone-700">My Orders</span>
-        <span class="text-[11px] text-stone-400">Latest receipts</span>
+        <span class="text-[11px] text-stone-400">Tap to send via WhatsApp</span>
       </div>
       ${ordersHtml}
     </div>`;
