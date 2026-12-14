@@ -1,4 +1,4 @@
-// Baduy Forest Honey — Complete Storefront, Membership & Recycling PWA (v10)
+// Baduy Forest Honey — Complete Storefront, Membership, Recycling & OTW Tracker (v11)
 const WHATSAPP_NUMBER = '6281321615334';
 const GOOGLE_CLIENT_ID = '281180371848-b8q4n9if4es3dq7ot4tigpoautle8kfo.apps.googleusercontent.com';
 
@@ -304,7 +304,7 @@ function renderHampers() {
         <img src="${isIvory ? 'h-ivory-1.jpg' : 'h-duo-classic.jpg'}" alt="Custom Duo Box" class="w-full h-full object-cover" />
         <span class="absolute top-3 left-3 px-3 py-1 rounded-full text-xs font-semibold bg-forest text-white">Custom Gift Builder</span>
       </div>
-      <div class="p-4 space-y-3">
+       <div class="p-4 space-y-3">
         <h3 class="font-serif text-xl font-semibold text-stone-900">Build Your Custom Duo Box</h3>
         <div class="grid grid-cols-2 gap-2">
           <button type="button" onclick="state.customBox.style='black';renderHampers()" class="p-2.5 rounded-xl border text-left ${!isIvory ? 'border-forest bg-forest/5 text-forest font-semibold' : 'border-stone-200 text-stone-600'}"><div class="text-xs">Matte Black Ribbon</div><div class="text-[11px]">From Rp 215.000</div></button>
@@ -332,7 +332,7 @@ function renderHampers() {
         </div>
       </div>
     </div>`;
-}
+  }
 
 function addCustomBoxToBag() {
   const isIvory = state.customBox.style === 'ivory';
@@ -519,6 +519,8 @@ function placeOrder() {
     shippingText: shipping === 0 ? 'FREE' : formatRp(shipping),
     courier: courier.name,
     payment: state.payment,
+    status: 'preparing',
+    resi: '',
     total
   };
 
@@ -529,33 +531,29 @@ state.orders.unshift(order);
   window.open(buildWhatsAppUrl(order), '_blank');
 }
 
-// Digital Membership Card HTML
+// Custom Gold & Honeycomb Digital Membership Card (aligns cleanly with member-card.png)
 function renderMemberCardHtml() {
   if (!state.member) return '';
   const promo = getActivePromo();
   const tierLabel = promo ? `${promo.label.toUpperCase()} • ${promo.discount}% OFF` : 'APIARY CLUB MEMBER';
   return `
-    <div class="rounded-2xl p-5 text-white shadow-lg relative overflow-hidden border border-amber-300/40"
-      style="background: linear-gradient(135deg, #163022 0%, #244734 55%, #11241a 100%);">
-      <div class="flex items-center justify-between">
-        <div class="flex items-center gap-2">
-          <img src="baduyforesthoney-logo.png" onerror="this.style.display='none'" class="w-7 h-7 rounded-full border border-amber-300/50 bg-white/10 object-cover" />
-          <span class="font-serif text-sm tracking-wide text-amber-200 font-semibold">Baduy Forest Honey</span>
+    <div class="w-full aspect-[1.34/1] rounded-2xl shadow-lg relative overflow-hidden select-none border border-amber-400/50"
+      style="background-color:#152e20; background-image: url('member-card.png'), linear-gradient(135deg, #163022 0%, #244734 55%, #11241a 100%); background-size: 100% auto, cover; background-position: top center, center;">
+      <div class="absolute inset-x-0 flex items-end justify-between px-4 sm:px-5" style="top: 56%; height: 22%;">
+        <div class="min-w-0 pr-2">
+          <div class="text-[8px] sm:text-[9px] uppercase tracking-widest text-amber-200/75 font-semibold">Cardholder Name</div>
+          <div class="font-serif text-base sm:text-xl font-bold tracking-wide text-white truncate drop-shadow">${esc(getFullName())}</div>
         </div>
-        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider bg-amber-300/20 text-amber-200 border border-amber-300/30">${tierLabel}</span>
+        <span class="px-2 py-0.5 rounded-full text-[9px] font-bold tracking-wider bg-black/45 text-amber-200 border border-amber-300/40 shrink-0 backdrop-blur-xs">${tierLabel}</span>
       </div>
-      <div class="mt-6">
-        <div class="text-[10px] uppercase tracking-widest text-emerald-200/70">Cardholder Name</div>
-        <div class="font-serif text-xl font-semibold tracking-wide text-white mt-0.5">${esc(getFullName())}</div>
-      </div>
-      <div class="mt-4 pt-3 border-t border-white/15 flex items-end justify-between">
+      <div class="absolute inset-x-0 flex items-center justify-between px-4 sm:px-5" style="top: 82%; height: 14%;">
         <div>
-          <div class="text-[9px] uppercase tracking-widest text-emerald-200/65">Membership Number</div>
-          <div class="font-mono text-sm font-bold tracking-widest text-amber-200 mt-0.5">${esc(state.member.cardNo)}</div>
+          <div class="text-[8px] uppercase tracking-widest text-amber-200/70">Membership No.</div>
+          <div class="font-mono text-xs sm:text-sm font-bold tracking-widest text-amber-200 drop-shadow">${esc(state.member.cardNo)}</div>
         </div>
         <div class="text-right">
-          <div class="text-[9px] uppercase tracking-widest text-emerald-200/65">Member Since</div>
-          <div class="text-[11px] font-medium text-emerald-100">${esc(state.member.joinedDate)}</div>
+          <div class="text-[8px] uppercase tracking-widest text-amber-200/70">Member Since</div>
+          <div class="text-[11px] font-semibold text-emerald-50">${esc(state.member.joinedDate)}</div>
         </div>
       </div>
     </div>`;
@@ -666,7 +664,7 @@ function renderClub() {
       </button>
     </div>`;
 
-  const promoSection = promo ? `
+const promoSection = promo ? `
     <div class="bg-forest text-white rounded-2xl p-4 flex items-center justify-between shadow-sm">
       <div>
         <span class="text-[10px] uppercase tracking-widest text-emerald-200/80 font-bold">ACTIVE PROMO CODE</span>
@@ -685,13 +683,13 @@ function renderClub() {
 
   const recycleSection = `
     <div class="bg-white rounded-2xl border border-stone-200 p-4 space-y-3 shadow-sm">
-      <div class="flex items-start justify-between">
+      <div class="flex items-start justify-between gap-2">
         <div>
           <span class="text-[10px] font-bold uppercase tracking-widest text-forest">ECO REFILL & RECYCLING</span>
           <h3 class="font-serif text-xl font-semibold text-stone-900 mt-0.5">Empty Bottle Reward (100 Pts)</h3>
           <p class="text-xs text-stone-500 mt-0.5">Collect 100 points from clean Baduy containers to get a <strong>Free 140g Red or Black Honey</strong>.</p>
         </div>
-        <span class="px-2.5 py-1 rounded-full text-xs font-bold ${pts >= 100 ? 'bg-emerald-100 text-forest' : 'bg-stone-100 text-stone-700'}">${pts} / 100 pts</span>
+        <span class="px-2.5 py-1 rounded-full text-xs font-bold whitespace-nowrap shrink-0 ${pts >= 100 ? 'bg-emerald-100 text-forest' : 'bg-stone-100 text-stone-700'}">${pts} / 100 pts</span>
       </div>
 
       <div class="w-full h-2.5 bg-stone-100 rounded-full overflow-hidden">
@@ -755,7 +753,8 @@ function renderClub() {
         </div>
       </div>`;
   }).join('');
-el.innerHTML = `${memberSection}${promoSection}${recycleSection}${tiersHtml}`;
+
+  el.innerHTML = `${memberSection}${promoSection}${recycleSection}${tiersHtml}`;
 }
 
 function openEditProfileModal() {
@@ -808,6 +807,68 @@ function saveProfileEdits() {
   showToast('Profile & Membership Card updated!');
 }
 
+// Seller OTW Dispatch Helper (generates 1-tap tracking link for customer's WhatsApp)
+function openSellerOtwModal() {
+  const defaultOrder = state.orders[0]?.id || 'BF-';
+  openInfoModal('Seller OTW Dispatch Generator', `
+    <p>Enter the customer's <strong>Order ID</strong> and <strong>Nomor Resi / GoSend Link</strong> to send them a 1-tap OTW status update on WhatsApp.</p>
+    <div>
+      <label class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Order ID *</label>
+      <input id="otw-order-id" type="text" value="${esc(defaultOrder)}" placeholder="BF-123456" class="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs uppercase font-mono" />
+    </div>
+    <div>
+      <label class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Nomor Resi or Live GoSend URL</label>
+      <input id="otw-resi" type="text" placeholder="e.g. JP1234567890 or https://gosend..." class="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs" />
+    </div>
+    <button onclick="sendOtwDispatch()" class="w-full py-3 rounded-xl bg-forest text-white text-xs font-semibold">Create OTW Link & Open WhatsApp →</button>`);
+}
+
+function sendOtwDispatch() {
+  const oid = (document.getElementById('otw-order-id')?.value || '').trim().toUpperCase();
+  const resi = (document.getElementById('otw-resi')?.value || '').trim();
+  if (!oid || oid === 'BF-') return showToast('Please enter a valid Order ID');
+
+  const localOrder = state.orders.find(o => o.id === oid);
+  if (localOrder) {
+    localOrder.status = 'otw';
+    if (resi) localOrder.resi = resi;
+    saveState();
+    renderAccount();
+  }
+
+  const baseUrl = window.location.origin + window.location.pathname;
+  const trackUrl = `${baseUrl}?order=${encodeURIComponent(oid)}&status=otw${resi ? `&resi=${encodeURIComponent(resi)}` : ''}`;
+  const msg = [
+    `Hello! Your *Baduy Forest Honey* order (*${oid}*) is now *OTW (On The Way)* 🚚🍯`, '',
+    resi ? `*Tracking / Resi:* ${resi}` : null,
+    `*Tap to update your app status:* ${trackUrl}`, '',
+    'Thank you for supporting wild Baduy forest harvesters!'
+  ].filter(Boolean).join('\n');
+
+  closeDetailModal();
+  window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+}
+
+function handleUrlTracking() {
+  const params = new URLSearchParams(window.location.search);
+  const oid = (params.get('order') || '').trim().toUpperCase();
+  const st = (params.get('status') || '').trim().toLowerCase();
+  const resi = (params.get('resi') || '').trim();
+  if (!oid || !st) return;
+
+  const target = state.orders.find(o => o.id === oid);
+  if (target) {
+    target.status = st;
+    if (resi) target.resi = resi;
+    saveState();
+  }
+  window.history.replaceState({}, '', window.location.pathname);
+  setTimeout(() => {
+    switchTab('account');
+    showToast(target ? `Order ${oid} updated to OTW!` : `Tracking info loaded for ${oid}`);
+  }, 200);
+}
+
 function renderAccount() {
   const el = document.getElementById('account-content');
   if (!el) return;
@@ -852,7 +913,7 @@ function renderAccount() {
       </div>
     </div>`;
 
-  const menuCard = `
+const menuCard = `
     <div class="bg-white rounded-2xl border border-stone-200 divide-y divide-stone-100 shadow-sm overflow-hidden">
       <button onclick="openEditProfileModal()" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-stone-50">
         <div><div class="text-xs font-semibold text-stone-900">Personal Info, Photo & Saved Address</div><div class="text-[11px] text-stone-400 line-clamp-1">${p.address ? esc(p.address) : 'Update name, profile photo, +62 phone & address'}</div></div>
@@ -876,24 +937,39 @@ function renderAccount() {
       </button>
     </div>`;
 
-  const orders = state.orders.length ? state.orders.map(o => `
-    <div class="bg-stone-50 rounded-xl p-3 border border-stone-200/70 space-y-1.5">
-      <div class="flex justify-between text-xs font-bold"><span>${esc(o.id)}</span><span>${formatRp(o.total)}</span></div>
-      <p class="text-[11px] text-stone-600">${esc(o.items)}</p>
-      ${o.promoCode ? `<span class="inline-block px-2 py-0.5 rounded bg-emerald-100 text-forest text-[10px] font-bold">Code: ${esc(o.promoCode)}</span>` : ''}
-      ${o.address ? `<p class="text-[11px] text-stone-500">📍 ${esc(o.recipientName)} — ${esc(o.address)}</p>` : ''}
-      <div class="flex justify-between pt-1 text-[11px]">
-        <span class="text-stone-400">${esc(o.courier)} • ${esc(o.payment)}</span>
-        <button onclick="window.open(buildWhatsAppUrl(state.orders.find(x=>x.id==='${esc(o.id)}')),'_blank')" class="text-forest font-semibold">Send via WhatsApp →</button>
-      </div>
-    </div>`).join('') : '<p class="text-xs text-stone-400 py-4 text-center">No orders placed yet.</p>';
+  const orders = state.orders.length ? state.orders.map(o => {
+    const isOtw = o.status === 'otw';
+    return `
+      <div class="bg-stone-50 rounded-xl p-3 border border-stone-200/70 space-y-1.5">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold">${esc(o.id)}</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isOtw ? 'bg-emerald-100 text-forest' : 'bg-amber-100 text-amber-900'}">${isOtw ? '🚚 OTW / Shipped' : '⏳ Preparing'}</span>
+          </div>
+          <span class="text-xs font-bold">${formatRp(o.total)}</span>
+        </div>
+        <p class="text-[11px] text-stone-600">${esc(o.items)}</p>
+        ${o.resi ? `<p class="text-[11px] font-mono font-semibold text-forest">📦 Resi / Track: ${esc(o.resi)}</p>` : ''}
+        ${o.promoCode ? `<span class="inline-block px-2 py-0.5 rounded bg-emerald-100 text-forest text-[10px] font-bold">Code: ${esc(o.promoCode)}</span>` : ''}
+        ${o.address ? `<p class="text-[11px] text-stone-500">📍 ${esc(o.recipientName)} — ${esc(o.address)}</p>` : ''}
+        <div class="flex justify-between pt-1 text-[11px]">
+          <span class="text-stone-400">${esc(o.courier)} • ${esc(o.payment)}</span>
+          ${isOtw && o.resi && o.resi.startsWith('http')
+            ? `<button onclick="window.open('${esc(o.resi)}','_blank')" class="text-forest font-semibold">Live Map Track →</button>`
+            : `<button onclick="window.open('https://wa.me/${WHATSAPP_NUMBER}?text='+encodeURIComponent('Hello Baduy Forest Honey! Could you share the OTW / Resi status for my order ${esc(o.id)}?'),'_blank')" class="text-forest font-semibold">${isOtw ? 'Track on WhatsApp →' : 'Ask OTW Status →'}</button>`}
+        </div>
+      </div>`;
+  }).join('') : '<p class="text-xs text-stone-400 py-4 text-center">No orders placed yet.</p>';
 
   el.innerHTML = `${profileHeader}${state.member ? renderMemberCardHtml() : ''}${menuCard}
     <div class="bg-white rounded-2xl border border-stone-200 p-4 space-y-3 shadow-sm">
       <div class="text-[11px] font-bold uppercase text-stone-700">Recent Activities & Orders</div>
       ${orders}
     </div>
-    <p class="text-center text-[11px] text-stone-400 pt-1">Baduy Forest Honey • App Version 2.1</p>`;
+    <div class="text-center space-y-1 pt-1">
+      <p class="text-[11px] text-stone-400">Baduy Forest Honey • App Version 2.2</p>
+      <button onclick="openSellerOtwModal()" class="text-[10px] text-stone-400 underline">Seller OTW Dispatch</button>
+    </div>`;
 
   if (!p.googleVerified) renderGoogleButton();
 }
@@ -924,6 +1000,7 @@ function initApp() {
   }));
   updateBagBadge();
   renderShop();
+  handleUrlTracking();
 }
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initApp);
