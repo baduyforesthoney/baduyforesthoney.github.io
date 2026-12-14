@@ -1,4 +1,4 @@
-// Baduy Forest Honey — Complete Storefront & PWA App (v9.1)
+// Baduy Forest Honey — Complete Storefront, Membership & Recycling PWA (v10)
 const WHATSAPP_NUMBER = '6281321615334';
 const GOOGLE_CLIENT_ID = '281180371848-b8q4n9if4es3dq7ot4tigpoautle8kfo.apps.googleusercontent.com';
 
@@ -39,7 +39,7 @@ const HAMPERS = [
 ];
 
 const CLUB_TIERS = [
-  { id: 'rimba', tier: 'TIER 1 • INVITE CODE', name: 'Rimba Starter', discount: 10, freeShipping: false, desc: '10% off all honey & hampers for welcome members.' },
+  { id: 'rimba', tier: 'TIER 1 • MEMBER WELCOME', name: 'Rimba Starter', discount: 10, freeShipping: false, desc: '10% off all honey & hampers unlocked when you join Apiary Club.' },
   { id: 'guardian', tier: 'TIER 2 • INVITE CODE', name: 'Forest Guardian', discount: 15, freeShipping: true, popular: true, desc: '15% off storewide + Free Delivery on all couriers.' },
   { id: 'royal', tier: 'TIER 3 • VIP CODE', name: 'Royal Patron', discount: 20, freeShipping: true, desc: '20% off everything, free delivery & priority harvest reservations.' }
 ];
@@ -62,6 +62,8 @@ function loadJson(key, fallback) {
 
 localStorage.removeItem('bf_club');
 const savedPromo = (localStorage.getItem('bf_promo') || '').trim().toUpperCase();
+const legacyUser = loadJson('bf_user', null);
+const legacyShip = loadJson('bf_shipping', {});
 
 let state = {
   tab: 'shop',
@@ -69,20 +71,40 @@ let state = {
   search: '',
   bag: loadJson('bf_bag', []),
   promoCode: PROMO_CODES[savedPromo] ? savedPromo : null,
-  user: loadJson('bf_user', null),
+  profile: Object.assign({
+    firstName: legacyUser?.name ? legacyUser.name.split(' ')[0] : '',
+    lastName: legacyUser?.name ? legacyUser.name.split(' ').slice(1).join(' ') : '',
+    email: legacyUser?.email || '',
+    phone: legacyShip?.phone || '',
+    address: legacyShip?.address || '',
+    avatar: legacyUser?.picture || '',
+    googleVerified: Boolean(legacyUser?.email)
+  }, loadJson('bf_profile', {})),
+  member: loadJson('bf_member', null),
   orders: loadJson('bf_orders', []).filter(o => o && typeof o.total === 'number' && !Number.isNaN(o.total)),
-  shipping: Object.assign({ name: '', phone: '', address: '' }, loadJson('bf_shipping', {})),
   courier: 'jnt',
   payment: PAYMENTS[0],
-  customBox: { style: 'black', jar1: 'Red Honey 280g', jar2: 'Black Honey 280g', note: '' }
+  customBox: { style: 'black', jar1: 'Red Honey 280g', jar2: 'Black Honey 280g', note: '' },
+  recycle: { g900: 0, g460: 0, g280: 0, pet: 0, reward: 'Red Honey 140g', photos: [], files: [] }
 };
+
+function getFullName() {
+  const full = `${state.profile.firstName || ''} ${state.profile.lastName || ''}`.trim();
+  return full || 'Baduy Forest Member';
+}
+
+function generateMemberNo() {
+  const a = Math.floor(1000 + Math.random() * 9000);
+  const b = Math.floor(1000 + Math.random() * 9000);
+  return `BFH-${a}-${b}`;
+}
 
 function saveState() {
   localStorage.setItem('bf_bag', JSON.stringify(state.bag));
   state.promoCode ? localStorage.setItem('bf_promo', state.promoCode) : localStorage.removeItem('bf_promo');
-  state.user ? localStorage.setItem('bf_user', JSON.stringify(state.user)) : localStorage.removeItem('bf_user');
+  localStorage.setItem('bf_profile', JSON.stringify(state.profile));
+  state.member ? localStorage.setItem('bf_member', JSON.stringify(state.member)) : localStorage.removeItem('bf_member');
   localStorage.setItem('bf_orders', JSON.stringify(state.orders));
-  localStorage.setItem('bf_shipping', JSON.stringify(state.shipping));
 }
 
 // Official Google Identity Services (GIS)
@@ -99,18 +121,21 @@ function loadGoogleScript() {
 
 function decodeJwt(token) {
   const b64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-  const json = decodeURIComponent(atob(b64).split('').map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join(''));
-  return JSON.parse(json);
+  return JSON.parse(decodeURIComponent(atob(b64).split('').map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join('')));
 }
 
 function handleGoogleCredential(res) {
   try {
     const p = decodeJwt(res.credential);
-    state.user = { name: p.name || 'Google Member', email: p.email || '', picture: p.picture || '', provider: 'google' };
-    if (!state.shipping.name && p.name) state.shipping.name = p.name;
+    const parts = (p.name || '').trim().split(' ');
+    if (!state.profile.firstName) state.profile.firstName = parts[0] || 'Member';
+    if (!state.profile.lastName) state.profile.lastName = parts.slice(1).join(' ');
+    state.profile.email = p.email || state.profile.email;
+    if (!state.profile.avatar && p.picture) state.profile.avatar = p.picture;
+    state.profile.googleVerified = true;
     saveState();
     renderAccount();
-    showToast(`Signed in as ${state.user.name}`);
+    showToast(`Signed in as ${getFullName()}`);
   } catch {
     showToast('Google sign-in failed. Please try again.');
   }
@@ -124,12 +149,36 @@ function renderGoogleButton() {
   google.accounts.id.renderButton(wrap, { theme: 'outline', size: 'large', shape: 'pill', width: 280 });
 }
 
-function signOutUser() {
+function signOutGoogle() {
   if (window.google?.accounts?.id) google.accounts.id.disableAutoSelect();
-  state.user = null;
+  state.profile.googleVerified = false;
+  state.profile.email = '';
   saveState();
   renderAccount();
   showToast('Signed out of Google account');
+}
+
+function handleAvatarUpload(input) {
+  const file = input.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      c.width = 160; c.height = 160;
+      const ctx = c.getContext('2d');
+      const min = Math.min(img.width, img.height);
+      ctx.drawImage(img, (img.width - min) / 2, (img.height - min) / 2, min, min, 0, 0, 160, 160);
+      state.profile.avatar = c.toDataURL('image/jpeg', 0.78);
+      saveState();
+      const prev = document.getElementById('edit-avatar-preview');
+      if (prev) prev.src = state.profile.avatar;
+      showToast('Profile photo updated');
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
 }
 
 const getActivePromo = () => (state.promoCode ? PROMO_CODES[state.promoCode] || null : null);
@@ -161,8 +210,9 @@ function buildWhatsAppUrl(o) {
   const lines = [
     'Hello Baduy Forest Honey! I would like to confirm my order:', '',
     `*Order ID:* ${o.id}`,
+    o.memberNo ? `*Member Card:* ${o.memberNo}` : null,
     o.recipientName ? `*Recipient:* ${o.recipientName}${o.recipientPhone ? ` (${o.recipientPhone})` : ''}` : null,
-    o.customerEmail ? `*Account:* ${o.customerEmail}` : null,
+    o.customerEmail ? `*Email:* ${o.customerEmail}` : null,
     o.address ? `*Delivery Address:* ${o.address}` : null,
     `*Items:* ${o.items}`,
     o.promoCode ? `*Promo Code:* ${o.promoCode} (${o.discountText})` : null,
@@ -231,7 +281,6 @@ function renderHampers() {
   const el = document.getElementById('hampers-list');
   if (!el) return;
   const isIvory = state.customBox.style === 'ivory';
-  const customPrice = getCustomBoxPrice();
   el.innerHTML = HAMPERS.map(h => `
     <div class="bg-white rounded-2xl border border-stone-200/80 shadow-sm overflow-hidden">
       <div onclick="openHamperModal('${h.id}',0)" class="cursor-pointer">
@@ -256,10 +305,7 @@ function renderHampers() {
         <span class="absolute top-3 left-3 px-3 py-1 rounded-full text-xs font-semibold bg-forest text-white">Custom Gift Builder</span>
       </div>
       <div class="p-4 space-y-3">
-        <div>
-          <h3 class="font-serif text-xl font-semibold text-stone-900">Build Your Custom Duo Box</h3>
-          <p class="text-xs text-stone-500 mt-0.5">Select your rigid box finish, two 280g glass jars, and a greeting card note.</p>
-        </div>
+        <h3 class="font-serif text-xl font-semibold text-stone-900">Build Your Custom Duo Box</h3>
         <div class="grid grid-cols-2 gap-2">
           <button type="button" onclick="state.customBox.style='black';renderHampers()" class="p-2.5 rounded-xl border text-left ${!isIvory ? 'border-forest bg-forest/5 text-forest font-semibold' : 'border-stone-200 text-stone-600'}"><div class="text-xs">Matte Black Ribbon</div><div class="text-[11px]">From Rp 215.000</div></button>
           <button type="button" onclick="state.customBox.style='ivory';renderHampers()" class="p-2.5 rounded-xl border text-left ${isIvory ? 'border-forest bg-forest/5 text-forest font-semibold' : 'border-stone-200 text-stone-600'}"><div class="text-xs">Embossed Ivory Ribbon</div><div class="text-[11px]">From Rp 240.000</div></button>
@@ -278,12 +324,11 @@ function renderHampers() {
         <div class="rounded-xl bg-stone-50 border border-stone-200/80 p-3 text-[11px] text-stone-600 space-y-1 leading-relaxed">
           <div class="font-bold text-stone-800 uppercase tracking-wider text-[10px]">Custom Box Terms & Conditions</div>
           <p>• <strong>Pricing:</strong> Base Duo (1 Red + 1 Black) is Rp 225.000 (Black Box) / Rp 250.000 (Ivory Box); 2× Red is −Rp 10.000 and 2× Black is +Rp 10.000.</p>
-          <p>• <strong>Preparation:</strong> Custom hampers require 1–2 business days to assemble before courier dispatch.</p>
-          <p>• <strong>Greeting Card & Returns:</strong> Notes are printed exactly as typed; custom-assembled gift boxes are final sale once packed.</p>
+          <p>• <strong>Preparation:</strong> Custom hampers require 1–2 business days to assemble before dispatch; custom boxes are final sale once packed.</p>
         </div>
         <div class="flex items-center justify-between pt-1">
-          <span class="font-bold text-base">${formatRp(customPrice)}</span>
-          <button onclick="addCustomBoxToBag()" class="px-5 py-2.5 rounded-full bg-forest text-white text-xs font-semibold active:scale-95 transition">Add Custom Box</button>
+          <span class="font-bold text-base">${formatRp(getCustomBoxPrice())}</span>
+          <button onclick="addCustomBoxToBag()" class="px-5 py-2.5 rounded-full bg-forest text-white text-xs font-semibold">Add Custom Box</button>
         </div>
       </div>
     </div>`;
@@ -371,8 +416,6 @@ function updateQty(idx, delta) {
 }
 
 function openBagModal() {
-  if (!state.shipping.name && state.user?.name) state.shipping.name = state.user.name;
-  if (!state.shipping.phone && state.user?.phone) state.shipping.phone = state.user.phone;
   renderBagModal();
   document.getElementById('bag-modal')?.classList.remove('hidden');
 }
@@ -390,6 +433,7 @@ function renderBagModal() {
   const courier = COURIERS.find(c => c.id === state.courier) || COURIERS[0];
   const shipping = promo?.freeShipping ? 0 : courier.fee;
   const total = subtotal - discount + shipping;
+  const fullName = `${state.profile.firstName || ''} ${state.profile.lastName || ''}`.trim();
 
   body.innerHTML = `
     <div class="space-y-2.5 max-h-40 overflow-y-auto pr-1">
@@ -411,10 +455,10 @@ function renderBagModal() {
       <div class="bg-stone-50 rounded-xl p-3 border border-stone-200/80 space-y-2">
         <div class="text-[11px] font-bold uppercase tracking-wider text-forest">Recipient & Delivery Address</div>
         <div class="grid grid-cols-2 gap-2">
-          <input id="checkout-name" type="text" value="${esc(state.shipping.name)}" oninput="state.shipping.name=this.value;saveState()" placeholder="Recipient Name *" class="rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs" />
-          <input id="checkout-phone" type="tel" value="${esc(state.shipping.phone)}" oninput="state.shipping.phone=this.value;saveState()" placeholder="WhatsApp / Phone" class="rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs" />
+          <input id="checkout-name" type="text" value="${esc(fullName)}" placeholder="Recipient Name *" class="rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs" />
+          <input id="checkout-phone" type="tel" value="${esc(state.profile.phone)}" oninput="state.profile.phone=this.value;saveState()" placeholder="WhatsApp (+62...)" class="rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs" />
         </div>
-        <textarea id="checkout-address" rows="2" oninput="state.shipping.address=this.value;saveState()" placeholder="Full Address (Street, District, City, Postal Code) *" class="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs resize-none">${esc(state.shipping.address)}</textarea>
+        <textarea id="checkout-address" rows="2" oninput="state.profile.address=this.value;saveState()" placeholder="Full Address (Street, District, City, Postal Code) *" class="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs resize-none">${esc(state.profile.address)}</textarea>
       </div>
       <div class="grid grid-cols-2 gap-2">
         <select onchange="state.courier=this.value;renderBagModal()" class="rounded-xl border border-stone-200 bg-stone-50 px-2.5 py-2 text-xs">
@@ -440,7 +484,7 @@ function renderBagModal() {
         <div class="flex justify-between font-bold text-sm text-stone-900 pt-1 border-t border-stone-200"><span>Total</span><span>${formatRp(total)}</span></div>
       </div>
       <div class="rounded-xl bg-amber-50/70 border border-amber-200/80 p-2.5 text-[11px] text-stone-600 leading-relaxed">
-        <strong>Safe Payment & Privacy:</strong> No card or PIN details are entered here. Your order opens in official WhatsApp (<strong>0813-2161-5334</strong>) to confirm transfer/QRIS details, and your address stays private on your device.
+        <strong>Safe Payment & Privacy:</strong> No card or PIN details are entered here. Your order opens in official WhatsApp (<strong>0813-2161-5334</strong>) to confirm transfer/QRIS details.
       </div>
       <button onclick="placeOrder()" class="w-full py-3.5 rounded-full bg-forest text-white text-sm font-semibold shadow-md active:scale-95 transition">
         Place Order via WhatsApp • ${formatRp(total)}
@@ -450,8 +494,8 @@ function renderBagModal() {
 
 function placeOrder() {
   if (!state.bag.length) return;
-  const recipientName = state.shipping.name.trim();
-  const address = state.shipping.address.trim();
+  const recipientName = (document.getElementById('checkout-name')?.value || '').trim();
+  const address = state.profile.address.trim();
   if (!recipientName) return showToast('Please enter recipient name');
   if (!address) return showToast('Please enter full delivery address');
 
@@ -464,9 +508,10 @@ function placeOrder() {
 
   const order = {
     id: 'BF-' + Math.floor(100000 + Math.random() * 900000),
+    memberNo: state.member?.cardNo || '',
     recipientName,
-    recipientPhone: state.shipping.phone.trim(),
-    customerEmail: state.user?.email || '',
+    recipientPhone: state.profile.phone.trim(),
+    customerEmail: state.profile.email || '',
     address,
     items: state.bag.map(i => `${i.name} ×${i.qty}`).join(', '),
     promoCode: promo ? promo.code : '',
@@ -484,34 +529,218 @@ state.orders.unshift(order);
   window.open(buildWhatsAppUrl(order), '_blank');
 }
 
+// Digital Membership Card HTML
+function renderMemberCardHtml() {
+  if (!state.member) return '';
+  const promo = getActivePromo();
+  const tierLabel = promo ? `${promo.label.toUpperCase()} • ${promo.discount}% OFF` : 'APIARY CLUB MEMBER';
+  return `
+    <div class="rounded-2xl p-5 text-white shadow-lg relative overflow-hidden border border-amber-300/40"
+      style="background: linear-gradient(135deg, #163022 0%, #244734 55%, #11241a 100%);">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <img src="baduyforesthoney-logo.png" onerror="this.style.display='none'" class="w-7 h-7 rounded-full border border-amber-300/50 bg-white/10 object-cover" />
+          <span class="font-serif text-sm tracking-wide text-amber-200 font-semibold">Baduy Forest Honey</span>
+        </div>
+        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider bg-amber-300/20 text-amber-200 border border-amber-300/30">${tierLabel}</span>
+      </div>
+      <div class="mt-6">
+        <div class="text-[10px] uppercase tracking-widest text-emerald-200/70">Cardholder Name</div>
+        <div class="font-serif text-xl font-semibold tracking-wide text-white mt-0.5">${esc(getFullName())}</div>
+      </div>
+      <div class="mt-4 pt-3 border-t border-white/15 flex items-end justify-between">
+        <div>
+          <div class="text-[9px] uppercase tracking-widest text-emerald-200/65">Membership Number</div>
+          <div class="font-mono text-sm font-bold tracking-widest text-amber-200 mt-0.5">${esc(state.member.cardNo)}</div>
+        </div>
+        <div class="text-right">
+          <div class="text-[9px] uppercase tracking-widest text-emerald-200/65">Member Since</div>
+          <div class="text-[11px] font-medium text-emerald-100">${esc(state.member.joinedDate)}</div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function joinApiaryClub() {
+  const fn = (document.getElementById('join-fname')?.value || '').trim();
+  const ln = (document.getElementById('join-lname')?.value || '').trim();
+  const ph = (document.getElementById('join-phone')?.value || '').trim();
+  if (!fn || !ph) return showToast('Please enter your first name and WhatsApp number');
+
+  state.profile.firstName = fn;
+  state.profile.lastName = ln;
+  state.profile.phone = ph;
+
+  if (!state.member) {
+    state.member = {
+      cardNo: generateMemberNo(),
+      joinedDate: new Date().toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })
+    };
+  }
+  if (!state.promoCode) state.promoCode = 'BADUYFH10';
+  saveState();
+  renderClub();
+  showToast(`Welcome ${fn}! Membership Card & 10% code unlocked.`);
+}
+
+// Bottle Recycling Logic (100 Points = Free 140g Jar)
+function getRecyclePoints() {
+  const r = state.recycle;
+  return (r.g900 * 10) + (r.g460 * 7) + (r.g280 * 5) + (r.pet * 5);
+}
+
+function adjRecycle(key, delta) {
+  state.recycle[key] = Math.max(0, (state.recycle[key] || 0) + delta);
+  renderClub();
+}
+
+function handleRecyclePhotos(input) {
+  const files = Array.from(input.files || []).slice(0, 4);
+  if (!files.length) return;
+  state.recycle.files = files;
+  state.recycle.photos = files.map(f => URL.createObjectURL(f));
+  renderClub();
+}
+
+async function claimRecycleReward() {
+  const pts = getRecyclePoints();
+  if (pts < 100) return showToast(`Need ${100 - pts} more points (100 pts required)`);
+  if (!state.recycle.files.length) return showToast('Please upload a photo of your clean empty bottles first');
+
+  const r = state.recycle;
+  const breakdown = [
+    r.g900 ? `• 900g Glass Bottle: ${r.g900} pcs (${r.g900 * 10} pts)` : null,
+    r.g460 ? `• 460g Glass Bottle: ${r.g460} pcs (${r.g460 * 7} pts)` : null,
+    r.g280 ? `• 280g Glass Jar: ${r.g280} pcs (${r.g280 * 5} pts)` : null,
+    r.pet ? `• PET Plastic Bottle: ${r.pet} pcs (${r.pet * 5} pts)` : null
+  ].filter(Boolean).join('\n');
+
+  const msg = [
+    'Hello Baduy Forest Honey! I would like to claim my Bottle Recycling Reward:', '',
+    `*Member Name:* ${getFullName()}`,
+    state.member ? `*Membership Card:* ${state.member.cardNo}` : null,
+    state.profile.phone ? `*WhatsApp:* ${state.profile.phone}` : null,
+    `*Total Points:* ${pts} pts`,
+    `*Chosen Free Reward:* 1× ${r.reward}`, '',
+    '*Empty Containers Returned:*',
+    breakdown, '',
+    'Photo proof of the clean empty containers is attached!'
+  ].filter(Boolean).join('\n');
+
+  if (navigator.canShare && navigator.canShare({ files: r.files })) {
+    try {
+      await navigator.share({ files: r.files, title: 'Baduy Forest Bottle Recycling Proof', text: msg });
+      return;
+    } catch {}
+  }
+  window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, '_blank');
+  showToast('Attach your bottle photo in WhatsApp and hit Send!');
+}
+
 function renderClub() {
   const el = document.getElementById('club-tiers');
   if (!el) return;
   const promo = getActivePromo();
-  el.innerHTML = (promo ? `
+  const pts = getRecyclePoints();
+  const pct = Math.min(100, pts);
+
+  const memberSection = state.member ? `
+    ${renderMemberCardHtml()}
+    <button onclick="window.open('https://wa.me/${WHATSAPP_NUMBER}?text='+encodeURIComponent('Hello Baduy Forest Honey! Confirming my Apiary Club Membership:\\nName: ${getFullName()}\\nCard No: ${state.member.cardNo}'),'_blank')"
+      class="w-full py-2.5 rounded-xl bg-white border border-stone-200 text-xs font-semibold text-forest shadow-sm">
+      Share Membership Card to WhatsApp →
+    </button>` : `
+    <div class="bg-white rounded-2xl border-2 border-forest/25 p-4 space-y-3 shadow-sm">
+      <div>
+        <span class="text-[10px] font-bold uppercase tracking-widest text-forest">FREE DIGITAL MEMBERSHIP</span>
+        <h3 class="font-serif text-xl font-semibold text-stone-900 mt-0.5">Become an Apiary Club Member</h3>
+        <p class="text-xs text-stone-500 mt-1">Get your personal membership card number and unlock <strong>10% OFF (BADUYFH10)</strong> immediately.</p>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <input id="join-fname" type="text" value="${esc(state.profile.firstName)}" placeholder="First Name *" class="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs" />
+        <input id="join-lname" type="text" value="${esc(state.profile.lastName)}" placeholder="Last Name" class="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs" />
+      </div>
+      <input id="join-phone" type="tel" value="${esc(state.profile.phone)}" placeholder="WhatsApp Number (+62812...) *" class="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs" />
+      <button onclick="joinApiaryClub()" class="w-full py-3 rounded-xl bg-forest text-white text-xs font-semibold shadow-sm active:scale-95 transition">
+        Generate My Membership Card & Unlock 10% OFF
+      </button>
+    </div>`;
+
+  const promoSection = promo ? `
     <div class="bg-forest text-white rounded-2xl p-4 flex items-center justify-between shadow-sm">
       <div>
-        <span class="text-[10px] uppercase tracking-widest text-emerald-200/80 font-bold">ACTIVE MEMBER CODE</span>
+        <span class="text-[10px] uppercase tracking-widest text-emerald-200/80 font-bold">ACTIVE PROMO CODE</span>
         <h3 class="font-serif text-2xl font-semibold">${promo.code} (${promo.discount}% OFF)</h3>
         <p class="text-xs text-emerald-100/85">${promo.label}${promo.freeShipping ? ' • Free Courier Delivery' : ''}</p>
       </div>
       <button onclick="removePromoCode('club')" class="px-3.5 py-1.5 rounded-full bg-white/15 text-xs font-semibold">Remove</button>
     </div>` : `
-    <div class="bg-white rounded-2xl border border-stone-200 p-4 space-y-3 shadow-sm">
-      <div>
-        <span class="text-[10px] font-bold uppercase tracking-widest text-forest">MEMBER PROMO CODE</span>
-        <h3 class="font-serif text-xl font-semibold text-stone-900 mt-0.5">Unlock Your Apiary Club Tier</h3>
-        <p class="text-xs text-stone-500 mt-1">Enter your invite or campaign code below to apply savings at checkout.</p>
-      </div>
+    <div class="bg-white rounded-2xl border border-stone-200 p-4 space-y-2.5 shadow-sm">
+      <div class="text-[10px] font-bold uppercase tracking-widest text-forest">HAVE AN INVITE OR VIP CODE?</div>
       <div class="flex gap-2">
         <input id="club-code-input" type="text" placeholder="Enter promo code..." class="flex-1 rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs uppercase font-semibold" />
-        <button onclick="applyPromoCode(document.getElementById('club-code-input').value,'club')" class="px-5 py-2.5 rounded-xl bg-forest text-white text-xs font-semibold">Unlock</button>
+        <button onclick="applyPromoCode(document.getElementById('club-code-input').value,'club')" class="px-5 py-2.5 rounded-xl bg-stone-800 text-white text-xs font-semibold">Apply</button>
       </div>
-      <button onclick="window.open('https://wa.me/${WHATSAPP_NUMBER}?text='+encodeURIComponent('Hello Baduy Forest Honey! I would like to ask how to get a member promo code.'),'_blank')"
-        class="w-full py-2 rounded-xl bg-stone-50 border border-stone-200 text-[11px] font-semibold text-forest">
-        Don't have a code? Request an invite on WhatsApp →
+    </div>`;
+
+  const recycleSection = `
+    <div class="bg-white rounded-2xl border border-stone-200 p-4 space-y-3 shadow-sm">
+      <div class="flex items-start justify-between">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-widest text-forest">ECO REFILL & RECYCLING</span>
+          <h3 class="font-serif text-xl font-semibold text-stone-900 mt-0.5">Empty Bottle Reward (100 Pts)</h3>
+          <p class="text-xs text-stone-500 mt-0.5">Collect 100 points from clean Baduy containers to get a <strong>Free 140g Red or Black Honey</strong>.</p>
+        </div>
+        <span class="px-2.5 py-1 rounded-full text-xs font-bold ${pts >= 100 ? 'bg-emerald-100 text-forest' : 'bg-stone-100 text-stone-700'}">${pts} / 100 pts</span>
+      </div>
+
+      <div class="w-full h-2.5 bg-stone-100 rounded-full overflow-hidden">
+        <div class="h-full bg-forest transition-all duration-300" style="width:${pct}%"></div>
+      </div>
+
+      <div class="space-y-2 text-xs">
+        ${[
+          ['g900', '900g Glass Bottle (10 pts • 10 = 100 pts)'],
+          ['g460', '460g Glass Bottle (7 pts • 15 = 105 pts)'],
+          ['g280', '280g Glass Jar (5 pts • 20 = 100 pts)'],
+          ['pet', 'PET Plastic Bottle Any Size (5 pts • 20 = 100 pts)']
+        ].map(([k, label]) => `
+          <div class="flex items-center justify-between bg-stone-50 px-3 py-2 rounded-xl border border-stone-200/70">
+            <span class="text-stone-700 font-medium text-[11px] pr-2">${label}</span>
+            <div class="flex items-center gap-2 shrink-0">
+              <button onclick="adjRecycle('${k}',-1)" class="w-6 h-6 rounded-full bg-white border text-xs font-bold">−</button>
+              <span class="w-5 text-center font-bold">${state.recycle[k]}</span>
+              <button onclick="adjRecycle('${k}',1)" class="w-6 h-6 rounded-full bg-forest text-white text-xs font-bold">+</button>
+            </div>
+          </div>`).join('')}
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Free 140g Choice</label>
+          <select onchange="state.recycle.reward=this.value" class="w-full rounded-xl border border-stone-200 bg-stone-50 px-2.5 py-2 text-xs">
+            <option ${state.recycle.reward === 'Red Honey 140g' ? 'selected' : ''}>Red Honey 140g</option>
+            <option ${state.recycle.reward === 'Black Honey 140g' ? 'selected' : ''}>Black Honey 140g</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Photo Proof *</label>
+          <label class="w-full py-2 px-3 rounded-xl border border-dashed border-forest bg-emerald-50/50 text-forest text-xs font-semibold flex items-center justify-center cursor-pointer">
+            📷 ${state.recycle.files.length ? `${state.recycle.files.length} Photo(s)` : 'Take / Upload Photo'}
+            <input type="file" accept="image/*" multiple onchange="handleRecyclePhotos(this)" class="hidden" />
+          </label>
+        </div>
+      </div>
+
+      ${state.recycle.photos.length ? `<div class="flex gap-2 overflow-x-auto py-1">${state.recycle.photos.map(src => `<img src="${src}" class="w-14 h-14 rounded-xl object-cover border border-stone-200 shrink-0" />`).join('')}</div>` : ''}
+
+      <button onclick="claimRecycleReward()" class="w-full py-3 rounded-xl ${pts >= 100 ? 'bg-forest text-white shadow-sm' : 'bg-stone-200 text-stone-500'} text-xs font-semibold transition">
+        ${pts >= 100 ? `Claim Free ${state.recycle.reward} via WhatsApp →` : `Add ${100 - pts} More Points to Unlock Free 140g Jar`}
       </button>
-    </div>`) + CLUB_TIERS.map(t => {
+      <p class="text-[10px] text-stone-400 leading-relaxed">Containers must be rinsed clean, dry & uncracked. Handover via Bandung drop-off or GoSend swap with your next order.</p>
+    </div>`;
+
+  const tiersHtml = CLUB_TIERS.map(t => {
     const unlocked = promo?.tierId === t.id;
     return `
       <div class="bg-white rounded-2xl p-4 relative ${unlocked ? 'border-2 border-forest shadow-sm' : 'border border-stone-200'}">
@@ -522,80 +751,126 @@ function renderClub() {
         </div>
         <p class="text-xs text-stone-500 mt-1">${t.desc}</p>
         <div class="mt-3 pt-2 border-t border-stone-100 text-[11px] font-semibold ${unlocked ? 'text-forest' : 'text-stone-400'}">
-          ${unlocked ? `✓ Unlocked with ${promo.code}` : '🔒 Unlocked via Member Promo Code'}
+          ${unlocked ? `✓ Unlocked with ${promo.code}` : '🔒 Unlocked via Membership or Promo Code'}
         </div>
       </div>`;
   }).join('');
+el.innerHTML = `${memberSection}${promoSection}${recycleSection}${tiersHtml}`;
 }
 
-function openAddressModal() {
-  openInfoModal('Saved Delivery Address', `
-    <input id="modal-ship-name" type="text" value="${esc(state.shipping.name)}" placeholder="Recipient Full Name" class="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2.5 text-xs" />
-    <input id="modal-ship-phone" type="tel" value="${esc(state.shipping.phone)}" placeholder="WhatsApp Number (+62...)" class="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2.5 text-xs" />
-    <textarea id="modal-ship-addr" rows="3" placeholder="Full Street Address, District, City, Postal Code" class="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2.5 text-xs">${esc(state.shipping.address)}</textarea>
-    <button onclick="state.shipping={name:document.getElementById('modal-ship-name').value.trim(),phone:document.getElementById('modal-ship-phone').value.trim(),address:document.getElementById('modal-ship-addr').value.trim()};saveState();closeDetailModal();renderAccount();showToast('Address saved!')"
-      class="w-full py-3 rounded-xl bg-forest text-white text-xs font-semibold">Save Address</button>`);
+function openEditProfileModal() {
+  const p = state.profile;
+  const avatarSrc = p.avatar || '';
+  openInfoModal('Edit Customer Profile', `
+    <div class="flex items-center gap-3 pb-1">
+      <div class="w-14 h-14 rounded-full bg-forest text-white font-serif text-xl font-bold flex items-center justify-center overflow-hidden border border-stone-200 shrink-0">
+        ${avatarSrc ? `<img id="edit-avatar-preview" src="${esc(avatarSrc)}" class="w-full h-full object-cover" />` : `<span id="edit-avatar-initial">${esc(getFullName()[0].toUpperCase())}</span>`}
+      </div>
+      <label class="px-3.5 py-2 rounded-xl border border-stone-200 bg-stone-50 text-xs font-semibold text-stone-800 cursor-pointer">
+        Change Profile Photo
+        <input type="file" accept="image/*" onchange="handleAvatarUpload(this)" class="hidden" />
+      </label>
+    </div>
+    <div class="grid grid-cols-2 gap-2">
+      <div>
+        <label class="block text-[10px] font-bold uppercase text-stone-500 mb-1">First Name *</label>
+        <input id="prof-fname" type="text" value="${esc(p.firstName)}" placeholder="First name" class="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs" />
+      </div>
+      <div>
+        <label class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Last Name</label>
+        <input id="prof-lname" type="text" value="${esc(p.lastName)}" placeholder="Last name" class="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs" />
+      </div>
+    </div>
+    <div>
+      <label class="block text-[10px] font-bold uppercase text-stone-500 mb-1">WhatsApp Contact Number (Account Safety) *</label>
+      <input id="prof-phone" type="tel" value="${esc(p.phone)}" placeholder="+62 812 3456 7890" class="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs" />
+    </div>
+    <div>
+      <label class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Default Delivery Address</label>
+      <textarea id="prof-addr" rows="2" placeholder="Street, District, City, Postal Code" class="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs resize-none">${esc(p.address)}</textarea>
+    </div>
+    <button onclick="saveProfileEdits()" class="w-full py-3 rounded-xl bg-forest text-white text-xs font-semibold">Save Profile & Update Card</button>`);
+}
+
+function saveProfileEdits() {
+  const fn = (document.getElementById('prof-fname')?.value || '').trim();
+  const ln = (document.getElementById('prof-lname')?.value || '').trim();
+  const ph = (document.getElementById('prof-phone')?.value || '').trim();
+  const ad = (document.getElementById('prof-addr')?.value || '').trim();
+  if (!fn) return showToast('Please enter your first name');
+  state.profile.firstName = fn;
+  state.profile.lastName = ln;
+  state.profile.phone = ph;
+  state.profile.address = ad;
+  saveState();
+  closeDetailModal();
+  renderAccount();
+  showToast('Profile & Membership Card updated!');
 }
 
 function renderAccount() {
   const el = document.getElementById('account-content');
   if (!el) return;
   const promo = getActivePromo();
+  const p = state.profile;
+  const fullName = getFullName();
 
-  const profileHeader = state.user ? `
+  const profileHeader = `
     <div class="bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-sm">
-      <div class="p-4 flex items-center gap-3.5">
-        ${state.user.picture ? `<img src="${esc(state.user.picture)}" class="w-12 h-12 rounded-full object-cover border border-stone-200" />` : `<div class="w-12 h-12 rounded-full bg-forest text-white font-serif text-xl font-bold flex items-center justify-center">${esc((state.user.name || 'B')[0].toUpperCase())}</div>`}
-        <div class="flex-1 min-w-0">
-          <div class="flex items-center gap-1.5">
-            <h3 class="font-serif text-lg font-semibold text-stone-900 truncate">${esc(state.user.name)}</h3>
-            <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-forest text-[10px] font-bold">Google Verified</span>
-          </div>
-          <p class="text-xs text-stone-500 truncate">${esc(state.user.email || state.user.phone || '')}</p>
+      <div class="p-4 flex items-start gap-3.5">
+        <div onclick="openEditProfileModal()" class="w-14 h-14 rounded-full bg-forest text-white font-serif text-xl font-bold flex items-center justify-center overflow-hidden border border-stone-200 shrink-0 cursor-pointer">
+          ${p.avatar ? `<img src="${esc(p.avatar)}" class="w-full h-full object-cover" />` : esc(fullName[0].toUpperCase())}
         </div>
-        <button onclick="signOutUser()" class="px-3 py-1.5 rounded-full border border-stone-200 text-[11px] font-semibold text-stone-600">Sign Out</button>
+        <div class="flex-1 min-w-0">
+          <h3 class="font-serif text-lg font-semibold text-stone-900 leading-snug break-words">${esc(fullName)}</h3>
+          ${p.email ? `<p class="text-xs text-stone-500 truncate mt-0.5">${esc(p.email)}</p>` : ''}
+          ${p.phone ? `<p class="text-xs text-stone-600 font-medium mt-0.5">📱 ${esc(p.phone)}</p>` : `<p class="text-[11px] text-amber-700 mt-0.5">Add WhatsApp number for account safety</p>`}
+          <div class="flex flex-wrap items-center gap-1.5 mt-2">
+            ${p.googleVerified ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-forest text-[10px] font-bold">✓ Google Verified</span>` : ''}
+            ${state.member ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-bold">Card: ${esc(state.member.cardNo)}</span>` : ''}
+          </div>
+        </div>
+        <button onclick="openEditProfileModal()" class="px-3 py-1.5 rounded-full border border-stone-200 bg-stone-50 text-[11px] font-semibold text-stone-800 shrink-0">Edit</button>
       </div>
+      ${!p.googleVerified ? `
+        <div class="px-4 pb-3 pt-1 border-t border-stone-100 space-y-2">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-stone-400 text-center">Link Google Account (Phone & Laptop Sign-In)</div>
+          <div id="google-btn-wrap" class="flex justify-center">
+            <button onclick="if(window.google?.accounts?.id){renderGoogleButton();}else{showToast('Loading Google Sign-In...');}"
+              class="w-full py-2 px-4 rounded-full border border-stone-300 bg-white flex items-center justify-center gap-2 text-xs font-semibold text-stone-800">
+              <span class="font-bold text-blue-600">G</span> Continue with Google
+            </button>
+          </div>
+        </div>` : `
+        <div class="px-4 py-2 bg-stone-50 border-t border-stone-100 flex items-center justify-between text-[11px]">
+          <span class="text-stone-500">Signed in with Google</span>
+          <button onclick="signOutGoogle()" class="font-semibold text-stone-600">Sign Out</button>
+        </div>`}
       <div onclick="switchTab('club')" class="bg-amber-100/80 border-t border-amber-200/80 px-4 py-2.5 flex items-center justify-between cursor-pointer">
-        <span class="text-xs font-semibold text-amber-950">★ ${promo ? `Apiary Club Active: ${promo.code} (${promo.discount}% OFF)` : 'Join Apiary Club • Unlock up to 20% OFF'}</span>
+        <span class="text-xs font-semibold text-amber-950">★ ${state.member ? `View Membership Card (${state.member.cardNo})` : 'Become a Member • Get Digital Card & 10% OFF'}</span>
         <span class="text-xs font-bold text-amber-900">→</span>
       </div>
-    </div>` : `
-    <div class="bg-white rounded-2xl border border-stone-200 p-4 space-y-3 shadow-sm">
-      <div class="flex items-center justify-between">
-        <div>
-          <span class="text-[10px] font-bold uppercase tracking-widest text-forest">GOOGLE ACCOUNT</span>
-          <h3 class="font-serif text-lg font-semibold text-stone-900">Sign in to Baduy Forest</h3>
-        </div>
-        <button onclick="window.open('https://wa.me/${WHATSAPP_NUMBER}?text='+encodeURIComponent('Hello Baduy Forest Honey Help Center!'),'_blank')" class="px-3 py-1.5 rounded-full bg-stone-100 text-[11px] font-semibold text-stone-700">? Help Center</button>
-      </div>
-      <div id="google-btn-wrap" class="flex justify-center py-1">
-        <button onclick="if(window.google?.accounts?.id){renderGoogleButton();}else{showToast('Loading Google Sign-In, tap again in a second...');}"
-          class="w-full py-2.5 px-4 rounded-full border border-stone-300 bg-white flex items-center justify-center gap-2.5 text-xs font-semibold text-stone-800 shadow-sm active:scale-95 transition">
-          <span class="font-bold text-blue-600">G</span> Continue with Google
-        </button>
-      </div>
-      <p class="text-[11px] text-stone-400 text-center">Official Google OAuth • We never see or store your password.</p>
     </div>`;
 
   const menuCard = `
     <div class="bg-white rounded-2xl border border-stone-200 divide-y divide-stone-100 shadow-sm overflow-hidden">
-      <button onclick="openAddressModal()" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-stone-50">
-        <div><div class="text-xs font-semibold text-stone-900">Saved Addresses</div><div class="text-[11px] text-stone-400 line-clamp-1">${state.shipping.address ? esc(state.shipping.address) : 'Add your default delivery address'}</div></div>
+      <button onclick="openEditProfileModal()" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-stone-50">
+        <div><div class="text-xs font-semibold text-stone-900">Personal Info, Photo & Saved Address</div><div class="text-[11px] text-stone-400 line-clamp-1">${p.address ? esc(p.address) : 'Update name, profile photo, +62 phone & address'}</div></div>
         <span class="text-stone-400 text-sm">›</span>
       </button>
       <button onclick="switchTab('club')" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-stone-50">
-        <div><div class="text-xs font-semibold text-stone-900">Promos & Vouchers</div><div class="text-[11px] text-stone-400">${promo ? `Active: ${promo.code} (${promo.discount}% OFF)` : 'Enter a member promo code'}</div></div>
+        <div><div class="text-xs font-semibold text-stone-900">Apiary Club Card, Promos & Bottle Recycling</div><div class="text-[11px] text-stone-400">${promo ? `Active: ${promo.code} (${promo.discount}% OFF)` : 'Claim 100-pt free 140g jar or enter promo code'}</div></div>
         <span class="text-stone-400 text-sm">›</span>
       </button>
-      <button onclick="openInfoModal('Terms of Service', '<p><strong>1. Authentic Harvest:</strong> All Baduy Forest Honey is raw, unheated, and wild-harvested from Banten, West Java.</p><p><strong>2. Orders & Payment:</strong> Orders placed via our catalog are confirmed via our official WhatsApp (0813-2161-5334) prior to dispatch.</p><p><strong>3. Custom Hampers:</strong> Custom Duo Boxes require 1–2 business days assembly and are final sale once packed.</p>')" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-stone-50">
+      <button onclick="openInfoModal('Terms of Service', '<p><strong>1. Authentic Harvest:</strong> All Baduy Forest Honey is raw, unheated, and wild-harvested from Banten, West Java.</p><p><strong>2. Orders & Payment:</strong> Orders placed via our catalog are confirmed via our official WhatsApp (0813-2161-5334) prior to dispatch.</p><p><strong>3. Recycling Rewards:</strong> 100 points from clean empty Baduy containers redeems 1× 140g Red or Black Honey.</p>')" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-stone-50">
         <div class="text-xs font-semibold text-stone-900">Terms of Service</div>
         <span class="text-stone-400 text-sm">›</span>
       </button>
-      <button onclick="openInfoModal('Privacy Policy & Safety', '<p><strong>Zero Server Exposure:</strong> Your saved address and order history stay locally on your device.</p><p><strong>Safe Payments:</strong> We never ask for credit card numbers, PINs, or OTPs inside this app. All payments are verified directly through official WhatsApp (0813-2161-5334).</p>')" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-stone-50">
+      <button onclick="openInfoModal('Privacy Policy & Account Safety', '<p><strong>Account Protection:</strong> Linking your Google account and +62 WhatsApp number keeps your membership and orders verified.</p><p><strong>Safe Payments:</strong> We never ask for card numbers, PINs, or OTPs inside this app. All payments are verified directly through official WhatsApp (0813-2161-5334).</p>')" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-stone-50">
         <div class="text-xs font-semibold text-stone-900">Privacy Policy & Account Safety</div>
         <span class="text-stone-400 text-sm">›</span>
       </button>
-      <button onclick="window.open('https://wa.me/${WHATSAPP_NUMBER}?text='+encodeURIComponent('Hello Baduy Forest Honey! I need help with an order.'),'_blank')" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-stone-50">
+      <button onclick="window.open('https://wa.me/${WHATSAPP_NUMBER}?text='+encodeURIComponent('Hello Baduy Forest Honey! I need help with my account or order.'),'_blank')" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-stone-50">
         <div class="text-xs font-semibold text-stone-900">Help & Reports (WhatsApp)</div>
         <span class="text-stone-400 text-sm">›</span>
       </button>
@@ -613,14 +888,14 @@ function renderAccount() {
       </div>
     </div>`).join('') : '<p class="text-xs text-stone-400 py-4 text-center">No orders placed yet.</p>';
 
-  el.innerHTML = `${profileHeader}${menuCard}
+  el.innerHTML = `${profileHeader}${state.member ? renderMemberCardHtml() : ''}${menuCard}
     <div class="bg-white rounded-2xl border border-stone-200 p-4 space-y-3 shadow-sm">
       <div class="text-[11px] font-bold uppercase text-stone-700">Recent Activities & Orders</div>
       ${orders}
     </div>
-    <p class="text-center text-[11px] text-stone-400 pt-1">Baduy Forest Honey • App Version 2.0</p>`;
+    <p class="text-center text-[11px] text-stone-400 pt-1">Baduy Forest Honey • App Version 2.1</p>`;
 
-  if (!state.user) renderGoogleButton();
+  if (!p.googleVerified) renderGoogleButton();
 }
 
 function showToast(msg) {
