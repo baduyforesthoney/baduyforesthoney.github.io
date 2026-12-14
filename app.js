@@ -1,4 +1,4 @@
-// Baduy Forest Honey — Complete Storefront, Membership, Recycling & OTW Tracker (v11.2)
+// Baduy Forest Honey — Complete Storefront, Pure-Code Membership Card, Recycling & OTW Tracker (v12)
 const WHATSAPP_NUMBER = '6281321615334';
 const GOOGLE_CLIENT_ID = '281180371848-b8q4n9if4es3dq7ot4tigpoautle8kfo.apps.googleusercontent.com';
 
@@ -269,7 +269,7 @@ function renderHampers() {
     </div>`;
 }
 
- function addCustomBoxToBag() {
+function addCustomBoxToBag() {
   const isIvory = state.customBox.style === 'ivory', note = state.customBox.note.trim();
   const id = `custom-${state.customBox.style}-${state.customBox.jar1}-${state.customBox.jar2}-${note}`;
   const found = state.bag.find(i => i.id === id);
@@ -344,7 +344,7 @@ function updateQty(idx, delta) {
   state.bag[idx].qty += delta;
   if (state.bag[idx].qty <= 0) state.bag.splice(idx, 1);
   saveState(); updateBagBadge(); renderBagModal();
-}
+          }
 
 function openBagModal() { renderBagModal(); document.getElementById('bag-modal')?.classList.remove('hidden'); }
 
@@ -435,26 +435,52 @@ function placeOrder() {
   window.open(buildWhatsAppUrl(order), '_blank');
 }
 
+// Pure HTML/CSS/SVG Replica of Reference Membership Card (Zero external PNG needed)
 function renderMemberCardHtml() {
   if (!state.member) return '';
   const promo = getActivePromo();
   const tierLabel = promo ? `${promo.label.toUpperCase()} • ${promo.discount}% OFF` : 'APIARY CLUB MEMBER';
+  const logoSrc = document.querySelector('header img')?.getAttribute('src') || 'logo.png';
+  const hexSvg = encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="28" height="48.5" viewBox="0 0 28 48.5"><path d="M14 0L28 8.08V24.25L14 32.33L0 24.25V8.08L14 0ZM14 32.33L28 40.41V48.5H0V40.41L14 32.33Z" fill="none" stroke="#08140d" stroke-width="1.6"/></svg>`);
   return `
-    <div class="w-full aspect-[1.51/1] rounded-2xl shadow-lg relative overflow-hidden select-none border border-amber-400/50"
-      style="background-color:#152e20; background-image: url('member-card.png'), linear-gradient(135deg,#163022 0%,#244734 55%,#11241a 100%); background-size: 100% auto, cover; background-position: top center, center;">
-      <div class="absolute inset-x-0 flex items-end justify-between px-4 sm:px-5" style="top:47%;height:21%;">
-        <div class="min-w-0 pr-2">
-          <div class="text-[8px] sm:text-[9px] uppercase tracking-widest text-amber-200/80 font-semibold">Cardholder Name</div>
-          <div class="font-serif text-base sm:text-xl font-bold tracking-wide text-white truncate drop-shadow">${esc(getFullName())}</div>
+    <div class="w-full aspect-[1.58/1] rounded-2xl shadow-xl relative overflow-hidden select-none p-[3px]"
+      style="background: linear-gradient(135deg, #e5c67b 0%, #9e7b36 45%, #dfc074 75%, #8a6828 100%);">
+      <div class="w-full h-full rounded-[14px] relative overflow-hidden flex flex-col justify-between p-4 sm:p-5"
+        style="background: radial-gradient(circle at 22% 28%, #1c3f2c 0%, #10261a 68%, #0b1b12 100%);">
+        <div class="absolute inset-[6px] rounded-[10px] border border-[#c9a456]/45 pointer-events-none"></div>
+        <div class="absolute inset-0 opacity-55 pointer-events-none"
+          style="background-image: url('data:image/svg+xml,${hexSvg}'); background-size: 26px 45px; mask-image: linear-gradient(135deg, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.08) 38%, rgba(0,0,0,0.12) 55%, rgba(0,0,0,0.95) 100%); -webkit-mask-image: linear-gradient(135deg, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.08) 38%, rgba(0,0,0,0.12) 55%, rgba(0,0,0,0.95) 100%);"></div>
+
+        <div class="relative z-10 flex items-center gap-3 sm:gap-4 pt-0.5">
+          <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-full p-[2px] shrink-0 shadow-md"
+            style="background: linear-gradient(135deg, #ebd089, #8e6c2a);">
+            <img src="${esc(logoSrc)}" alt="Baduy Forest" class="w-full h-full rounded-full object-cover bg-[#132b1e]" />
+          </div>
+          <div class="font-serif text-lg sm:text-2xl font-semibold tracking-wide leading-tight drop-shadow"
+            style="color: #d8b76e;">Baduy Forest Honey</div>
         </div>
-        <span class="px-2 py-0.5 rounded-full text-[9px] font-bold tracking-wider bg-black/50 text-amber-200 border border-amber-300/40 shrink-0">${tierLabel}</span>
-      </div>
-      <div class="absolute inset-x-0 flex items-center justify-between px-4 sm:px-5" style="top:75%;height:17%;">
-        <div><div class="text-[8px] uppercase tracking-widest text-amber-200/75">Membership No.</div><div class="font-mono text-xs sm:text-sm font-bold tracking-widest text-amber-200 drop-shadow">${esc(state.member.cardNo)}</div></div>
-        <div class="text-right"><div class="text-[8px] uppercase tracking-widest text-amber-200/75">Member Since</div><div class="text-[11px] font-semibold text-emerald-50">${esc(state.member.joinedDate)}</div></div>
+
+        <div class="relative z-10 flex items-end justify-between gap-2 pt-2">
+          <div class="min-w-0">
+            <div class="text-[8px] sm:text-[9px] uppercase tracking-widest font-semibold" style="color: rgba(226,196,130,0.75);">Cardholder Name</div>
+            <div class="font-serif text-base sm:text-xl font-bold tracking-wide text-white truncate drop-shadow">${esc(getFullName())}</div>
+          </div>
+          <span class="px-2.5 py-0.5 rounded-full text-[9px] font-bold tracking-wider bg-black/40 border border-[#d4b26a]/45 shrink-0" style="color: #ebd089;">${tierLabel}</span>
+        </div>
+
+        <div class="relative z-10 pt-2 border-t border-[#c9a456]/60 flex items-center justify-between">
+          <div>
+            <div class="text-[8px] uppercase tracking-widest" style="color: rgba(226,196,130,0.7);">Membership No.</div>
+            <div class="font-mono text-xs sm:text-sm font-bold tracking-widest drop-shadow" style="color: #ebd089;">${esc(state.member.cardNo)}</div>
+          </div>
+          <div class="text-right">
+            <div class="text-[8px] uppercase tracking-widest" style="color: rgba(226,196,130,0.7);">Member Since</div>
+            <div class="text-[11px] font-semibold text-emerald-50">${esc(state.member.joinedDate)}</div>
+          </div>
+        </div>
       </div>
     </div>`;
-}
+  }
 
 function joinApiaryClub() {
   const fn = (document.getElementById('join-fname')?.value||'').trim();
@@ -632,7 +658,7 @@ function renderAccount() {
     </div>`;
   }).join('') : '<p class="text-xs text-stone-400 py-4 text-center">No orders placed yet.</p>';
 
-  el.innerHTML = `${profileHeader}${state.member?renderMemberCardHtml():''}${menuCard}<div class="bg-white rounded-2xl border border-stone-200 p-4 space-y-3 shadow-sm"><div class="text-[11px] font-bold uppercase text-stone-700">Recent Activities & Orders</div>${orders}</div><div class="text-center space-y-1 pt-1"><p class="text-[11px] text-stone-400">Baduy Forest Honey • App Version 2.2</p><button onclick="openSellerOtwModal()" class="text-[10px] text-stone-400 underline">Seller OTW Dispatch</button></div>`;
+  el.innerHTML = `${profileHeader}${state.member?renderMemberCardHtml():''}${menuCard}<div class="bg-white rounded-2xl border border-stone-200 p-4 space-y-3 shadow-sm"><div class="text-[11px] font-bold uppercase text-stone-700">Recent Activities & Orders</div>${orders}</div><div class="text-center space-y-1 pt-1"><p class="text-[11px] text-stone-400">Baduy Forest Honey • App Version 2.3</p><button onclick="openSellerOtwModal()" class="text-[10px] text-stone-400 underline">Seller OTW Dispatch</button></div>`;
   if (!p.googleVerified) renderGoogleButton();
 }
 
