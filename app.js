@@ -1,4 +1,4 @@
-// Baduy Forest Honey — Complete Storefront, Membership, Recycling & OTW Tracker (v11)
+// Baduy Forest Honey — Complete Storefront, Membership, Recycling & OTW Tracker (v11.1)
 const WHATSAPP_NUMBER = '6281321615334';
 const GOOGLE_CLIENT_ID = '281180371848-b8q4n9if4es3dq7ot4tigpoautle8kfo.apps.googleusercontent.com';
 
@@ -304,7 +304,7 @@ function renderHampers() {
         <img src="${isIvory ? 'h-ivory-1.jpg' : 'h-duo-classic.jpg'}" alt="Custom Duo Box" class="w-full h-full object-cover" />
         <span class="absolute top-3 left-3 px-3 py-1 rounded-full text-xs font-semibold bg-forest text-white">Custom Gift Builder</span>
       </div>
-       <div class="p-4 space-y-3">
+      <div class="p-4 space-y-3">
         <h3 class="font-serif text-xl font-semibold text-stone-900">Build Your Custom Duo Box</h3>
         <div class="grid grid-cols-2 gap-2">
           <button type="button" onclick="state.customBox.style='black';renderHampers()" class="p-2.5 rounded-xl border text-left ${!isIvory ? 'border-forest bg-forest/5 text-forest font-semibold' : 'border-stone-200 text-stone-600'}"><div class="text-xs">Matte Black Ribbon</div><div class="text-[11px]">From Rp 215.000</div></button>
@@ -426,6 +426,14 @@ function renderBagModal() {
   if (!state.bag.length) {
     body.innerHTML = `<div class="text-center py-12"><p class="font-serif text-lg text-stone-700">Your bag is empty</p><button onclick="closeBagModal()" class="mt-4 px-5 py-2.5 rounded-full bg-forest text-white text-xs font-semibold">Browse Catalog</button></div>`;
     return;
+}
+
+function renderBagModal() {
+  const body = document.getElementById('bag-modal-body');
+  if (!body) return;
+  if (!state.bag.length) {
+    body.innerHTML = `<div class="text-center py-12"><p class="font-serif text-lg text-stone-700">Your bag is empty</p><button onclick="closeBagModal()" class="mt-4 px-5 py-2.5 rounded-full bg-forest text-white text-xs font-semibold">Browse Catalog</button></div>`;
+    return;
   }
   const subtotal = state.bag.reduce((s, i) => s + i.price * i.qty, 0);
   const promo = getActivePromo();
@@ -524,35 +532,35 @@ function placeOrder() {
     total
   };
 
-state.orders.unshift(order);
+  state.orders.unshift(order);
   state.bag = [];
   saveState(); updateBagBadge(); closeBagModal(); switchTab('account');
   showToast(`Order ${order.id} created — opening WhatsApp...`);
   window.open(buildWhatsAppUrl(order), '_blank');
 }
 
-// Custom Gold & Honeycomb Digital Membership Card (aligns cleanly with member-card.png)
+// Custom Gold & Honeycomb Digital Membership Card (cropped & aligned with member-card.png)
 function renderMemberCardHtml() {
   if (!state.member) return '';
   const promo = getActivePromo();
   const tierLabel = promo ? `${promo.label.toUpperCase()} • ${promo.discount}% OFF` : 'APIARY CLUB MEMBER';
   return `
-    <div class="w-full aspect-[1.34/1] rounded-2xl shadow-lg relative overflow-hidden select-none border border-amber-400/50"
+    <div class="w-full aspect-[1.51/1] rounded-2xl shadow-lg relative overflow-hidden select-none border border-amber-400/50"
       style="background-color:#152e20; background-image: url('member-card.png'), linear-gradient(135deg, #163022 0%, #244734 55%, #11241a 100%); background-size: 100% auto, cover; background-position: top center, center;">
-      <div class="absolute inset-x-0 flex items-end justify-between px-4 sm:px-5" style="top: 56%; height: 22%;">
+      <div class="absolute inset-x-0 flex items-end justify-between px-4 sm:px-5" style="top: 47%; height: 21%;">
         <div class="min-w-0 pr-2">
-          <div class="text-[8px] sm:text-[9px] uppercase tracking-widest text-amber-200/75 font-semibold">Cardholder Name</div>
+          <div class="text-[8px] sm:text-[9px] uppercase tracking-widest text-amber-200/80 font-semibold">Cardholder Name</div>
           <div class="font-serif text-base sm:text-xl font-bold tracking-wide text-white truncate drop-shadow">${esc(getFullName())}</div>
         </div>
-        <span class="px-2 py-0.5 rounded-full text-[9px] font-bold tracking-wider bg-black/45 text-amber-200 border border-amber-300/40 shrink-0 backdrop-blur-xs">${tierLabel}</span>
+        <span class="px-2 py-0.5 rounded-full text-[9px] font-bold tracking-wider bg-black/50 text-amber-200 border border-amber-300/40 shrink-0">${tierLabel}</span>
       </div>
-      <div class="absolute inset-x-0 flex items-center justify-between px-4 sm:px-5" style="top: 82%; height: 14%;">
+      <div class="absolute inset-x-0 flex items-center justify-between px-4 sm:px-5" style="top: 75%; height: 17%;">
         <div>
-          <div class="text-[8px] uppercase tracking-widest text-amber-200/70">Membership No.</div>
+          <div class="text-[8px] uppercase tracking-widest text-amber-200/75">Membership No.</div>
           <div class="font-mono text-xs sm:text-sm font-bold tracking-widest text-amber-200 drop-shadow">${esc(state.member.cardNo)}</div>
         </div>
         <div class="text-right">
-          <div class="text-[8px] uppercase tracking-widest text-amber-200/70">Member Since</div>
+          <div class="text-[8px] uppercase tracking-widest text-amber-200/75">Member Since</div>
           <div class="text-[11px] font-semibold text-emerald-50">${esc(state.member.joinedDate)}</div>
         </div>
       </div>
@@ -664,7 +672,7 @@ function renderClub() {
       </button>
     </div>`;
 
-const promoSection = promo ? `
+  const promoSection = promo ? `
     <div class="bg-forest text-white rounded-2xl p-4 flex items-center justify-between shadow-sm">
       <div>
         <span class="text-[10px] uppercase tracking-widest text-emerald-200/80 font-bold">ACTIVE PROMO CODE</span>
@@ -822,8 +830,7 @@ function openSellerOtwModal() {
     </div>
     <button onclick="sendOtwDispatch()" class="w-full py-3 rounded-xl bg-forest text-white text-xs font-semibold">Create OTW Link & Open WhatsApp →</button>`);
 }
-
-function sendOtwDispatch() {
+  function sendOtwDispatch() {
   const oid = (document.getElementById('otw-order-id')?.value || '').trim().toUpperCase();
   const resi = (document.getElementById('otw-resi')?.value || '').trim();
   if (!oid || oid === 'BF-') return showToast('Please enter a valid Order ID');
@@ -913,7 +920,7 @@ function renderAccount() {
       </div>
     </div>`;
 
-const menuCard = `
+  const menuCard = `
     <div class="bg-white rounded-2xl border border-stone-200 divide-y divide-stone-100 shadow-sm overflow-hidden">
       <button onclick="openEditProfileModal()" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-stone-50">
         <div><div class="text-xs font-semibold text-stone-900">Personal Info, Photo & Saved Address</div><div class="text-[11px] text-stone-400 line-clamp-1">${p.address ? esc(p.address) : 'Update name, profile photo, +62 phone & address'}</div></div>
@@ -972,9 +979,8 @@ const menuCard = `
     </div>`;
 
   if (!p.googleVerified) renderGoogleButton();
-}
-
-function showToast(msg) {
+          }
+  function showToast(msg) {
   let t = document.getElementById('bf-toast');
   if (!t) {
     t = document.createElement('div');
