@@ -1,6 +1,37 @@
-// Baduy Forest Honey — Storefront & PWA App (v7)
+// Baduy Forest Honey — Storefront & PWA App (v8)
 
 const WHATSAPP_NUMBER = '6281321615334';
+
+const PROMO_CODES = {
+  BADUYFH10: {
+    code: 'BADUYFH10',
+    tierId: 'rimba',
+    label: 'Rimba Starter',
+    discount: 10,
+    freeShipping: false
+  },
+  REDBLACK15: {
+    code: 'REDBLACK15',
+    tierId: 'guardian',
+    label: 'Forest Guardian',
+    discount: 15,
+    freeShipping: true
+  },
+  FORESTRED15: {
+    code: 'FORESTRED15',
+    tierId: 'guardian',
+    label: 'Forest Guardian',
+    discount: 15,
+    freeShipping: true
+  },
+  RUBFH20: {
+    code: 'RUBFH20',
+    tierId: 'royal',
+    label: 'Royal Patron VIP',
+    discount: 20,
+    freeShipping: true
+  }
+};
 
 const PRODUCTS = [
   {
@@ -199,28 +230,28 @@ const HAMPERS = [
 const CLUB_TIERS = [
   {
     id: 'rimba',
-    tier: 'TIER 1 • MONTHLY',
+    tier: 'TIER 1 • INVITE CODE',
     name: 'Rimba Starter',
     discount: 10,
     freeShipping: false,
-    desc: '10% off all honey & hampers with flexible monthly restock.'
+    desc: '10% off all honey & hampers for registered welcome members.'
   },
   {
     id: 'guardian',
-    tier: 'TIER 2 • FAMILY',
+    tier: 'TIER 2 • INVITE CODE',
     name: 'Forest Guardian',
     discount: 15,
     freeShipping: true,
     popular: true,
-    desc: '15% off storewide + Free Delivery on all couriers.'
+    desc: '15% off storewide + Free Delivery on all couriers for repeat customers.'
   },
   {
     id: 'royal',
-    tier: 'TIER 3 • VIP',
+    tier: 'TIER 3 • VIP CODE',
     name: 'Royal Patron',
     discount: 20,
     freeShipping: true,
-    desc: '20% off everything, free delivery & complimentary glass pickup.'
+    desc: '20% off everything, free delivery & priority harvest reservations.'
   }
 ];
 
@@ -232,12 +263,12 @@ const COURIERS = [
 ];
 
 const PAYMENTS = [
+  { id: 'bank', name: 'Bank Transfer (BCA / Mandiri)' },
+  { id: 'qris', name: 'QRIS (All Banks & E-Wallets)' },
   { id: 'gopay', name: 'GoPay' },
   { id: 'dana', name: 'DANA' },
   { id: 'ovo', name: 'OVO' },
-  { id: 'shopeepay', name: 'ShopeePay' },
-  { id: 'bank', name: 'Bank Transfer (BCA / Mandiri)' },
-  { id: 'card', name: 'Debit / Credit Card' }
+  { id: 'shopeepay', name: 'ShopeePay' }
 ];
 
 function escapeHtml(str) {
@@ -276,18 +307,25 @@ function loadShipping() {
   return { name: '', phone: '', address: '' };
 }
 
+function loadSavedPromo() {
+  // Remove legacy unverified discount key so visitors cannot get free 20% off
+  localStorage.removeItem('bf_club');
+  const saved = (localStorage.getItem('bf_promo') || '').trim().toUpperCase();
+  return PROMO_CODES[saved] ? saved : null;
+}
+
 // State
 let state = {
   tab: 'shop',
   filter: 'all',
   search: '',
   bag: JSON.parse(localStorage.getItem('bf_bag') || '[]'),
-  clubTier: localStorage.getItem('bf_club') || null,
+  promoCode: loadSavedPromo(),
   user: JSON.parse(localStorage.getItem('bf_user') || 'null'),
   orders: loadCleanOrders(),
   shipping: loadShipping(),
   courier: 'jnt',
-  payment: 'gopay',
+  payment: 'bank',
   customBox: {
     style: 'black',
     jar1: 'Red Honey 280g',
@@ -303,8 +341,11 @@ function formatRp(num) {
 
 function saveState() {
   localStorage.setItem('bf_bag', JSON.stringify(state.bag));
-  if (state.clubTier) localStorage.setItem('bf_club', state.clubTier);
-  else localStorage.removeItem('bf_club');
+  if (state.promoCode && PROMO_CODES[state.promoCode]) {
+    localStorage.setItem('bf_promo', state.promoCode);
+  } else {
+    localStorage.removeItem('bf_promo');
+  }
   if (state.user) localStorage.setItem('bf_user', JSON.stringify(state.user));
   else localStorage.removeItem('bf_user');
   localStorage.setItem('bf_orders', JSON.stringify(state.orders));
@@ -316,8 +357,39 @@ function updateShipping(field, value) {
   localStorage.setItem('bf_shipping', JSON.stringify(state.shipping));
 }
 
-function getActiveTier() {
-  return CLUB_TIERS.find(t => t.id === state.clubTier) || null;
+function getActivePromo() {
+  return state.promoCode ? PROMO_CODES[state.promoCode] || null : null;
+}
+
+function applyPromoCode(rawCode, source = 'club') {
+  const clean = String(rawCode || '').trim().toUpperCase();
+  if (!clean) {
+    showToast('Please enter a promo code');
+    return;
+  }
+  const promo = PROMO_CODES[clean];
+  if (!promo) {
+    showToast('Invalid or expired promo code');
+    return;
+  }
+  state.promoCode = promo.code;
+  saveState();
+  if (source === 'bag') renderBagModal();
+  if (state.tab === 'club') renderClub();
+  showToast(`Code ${promo.code} applied (${promo.discount}% OFF)!`);
+}
+
+function removePromoCode(source = 'club') {
+  state.promoCode = null;
+  saveState();
+  if (source === 'bag') renderBagModal();
+  if (state.tab === 'club') renderClub();
+  showToast('Promo code removed');
+}
+
+function requestMemberCodeWhatsApp() {
+  const msg = 'Hello Baduy Forest Honey! I would like to ask how to get a member promo code for Apiary Club.';
+  window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, '_blank');
 }
 
 function updateBagBadge() {
@@ -341,12 +413,13 @@ function buildWhatsAppUrl(order) {
     recipientLine,
     order.address ? `*Delivery Address:* ${order.address}` : null,
     `*Items:* ${order.items}`,
-    order.discountText ? `*Member Discount:* ${order.discountText}` : null,
+    order.promoCode ? `*Promo Code:* ${order.promoCode}` : null,
+    order.discountText ? `*Discount:* ${order.discountText}` : null,
     `*Courier:* ${order.courier} (${order.shippingText || 'Standard'})`,
-    `*Payment:* ${order.payment}`,
+    `*Payment Method:* ${order.payment}`,
     `*Total:* *${formatRp(order.total)}*`,
     '',
-    'Please share payment / delivery confirmation. Thank you!'
+    'Please share your official payment details to complete this order. Thank you!'
   ].filter(Boolean);
 
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join('\n'))}`;
@@ -537,13 +610,13 @@ function renderHampers() {
         </div>
 
         <div>
-           <label class="block text-[11px] font-semibold uppercase tracking-wider text-stone-500 mb-1">4. Greeting Card Note (Optional)</label>
+          <label class="block text-[11px] font-semibold uppercase tracking-wider text-stone-500 mb-1">4. Greeting Card Note (Optional)</label>
           <input type="text" value="${escapeHtml(state.customBox.note)}" oninput="state.customBox.note = this.value"
             placeholder="e.g., Warmest wishes for Eid / Corporate Gift..."
             class="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs text-stone-800" />
         </div>
 
-        <div class="pt-1 flex items-center justify-between">
+      <div class="pt-1 flex items-center justify-between">
           <span class="font-bold text-base text-stone-900">${formatRp(customPrice)}</span>
           <button onclick="addCustomBoxToBag()"
             class="px-5 py-2.5 rounded-full bg-forest text-white text-xs font-semibold tracking-wide active:scale-95 transition">
@@ -552,9 +625,8 @@ function renderHampers() {
         </div>
       </div>
     </div>`;
-}
 
-function setCustomBox(key, val) {
+  function setCustomBox(key, val) {
   state.customBox[key] = val;
   renderHampers();
 }
@@ -620,7 +692,7 @@ function openProductModal(id) {
       </div>
     </div>`;
   modal.classList.remove('hidden');
-    }
+}
 
 function openHamperModal(id, imgIndex = 0) {
   const h = HAMPERS.find(item => item.id === id);
@@ -648,7 +720,7 @@ function openHamperModal(id, imgIndex = 0) {
         </div>`
       : '';
 
-  body.innerHTML = `
+body.innerHTML = `
     <div class="relative aspect-[4/3] w-full bg-stone-900 rounded-2xl overflow-hidden">
       <img src="${currentImg}" alt="${h.name}" class="w-full h-full object-cover" />
       <button onclick="closeDetailModal()" aria-label="Close"
@@ -726,7 +798,8 @@ function openBagModal() {
 function closeBagModal() {
   const modal = document.getElementById('bag-modal');
   if (modal) modal.classList.add('hidden');
-        }
+}
+
 function renderBagModal() {
   const body = document.getElementById('bag-modal-body');
   if (!body) return;
@@ -744,14 +817,31 @@ function renderBagModal() {
   }
 
   const subtotal = state.bag.reduce((sum, i) => sum + i.price * i.qty, 0);
-  const tier = getActiveTier();
-  const discount = tier ? Math.round(subtotal * (tier.discount / 100)) : 0;
+  const promo = getActivePromo();
+  const discount = promo ? Math.round(subtotal * (promo.discount / 100)) : 0;
   const courierObj = COURIERS.find(c => c.id === state.courier) || COURIERS[0];
-  const shipping = tier && tier.freeShipping ? 0 : courierObj.fee;
+  const shipping = promo && promo.freeShipping ? 0 : courierObj.fee;
   const total = subtotal - discount + shipping;
 
+  const promoBoxHtml = promo
+    ? `<div class="flex items-center justify-between bg-emerald-50 border border-forest/25 rounded-xl px-3 py-2">
+        <div>
+          <span class="text-[11px] font-bold text-forest">${promo.code} APPLIED</span>
+          <span class="text-[11px] text-stone-600 ml-1.5">(${promo.discount}% OFF${promo.freeShipping ? ' + Free Delivery' : ''})</span>
+        </div>
+        <button type="button" onclick="removePromoCode('bag')" class="text-xs font-bold text-stone-500 px-1.5">✕</button>
+      </div>`
+    : `<div class="flex gap-2">
+        <input id="bag-promo-input" type="text" placeholder="Have a promo code?"
+          class="flex-1 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs uppercase text-stone-800 focus:outline-none focus:border-forest" />
+        <button type="button" onclick="applyPromoCode(document.getElementById('bag-promo-input').value, 'bag')"
+          class="px-4 py-2 rounded-xl bg-stone-800 text-white text-xs font-semibold active:scale-95 transition">
+          Apply
+        </button>
+      </div>`;
+
   body.innerHTML = `
-    <div class="space-y-3 max-h-48 overflow-y-auto pr-1">
+    <div class="space-y-3 max-h-44 overflow-y-auto pr-1">
       ${state.bag
         .map(
           (item, idx) => `
@@ -771,7 +861,7 @@ function renderBagModal() {
         .join('')}
     </div>
 
-    <div class="mt-4 pt-3 border-t border-stone-200 space-y-3">
+    <div class="mt-3.5 pt-3 border-t border-stone-200 space-y-3">
       <!-- Recipient & Shipping Address -->
       <div class="bg-stone-50 rounded-xl p-3 border border-stone-200/80 space-y-2.5">
         <div class="text-[11px] font-bold uppercase tracking-wider text-forest">Recipient & Delivery Address</div>
@@ -807,14 +897,14 @@ function renderBagModal() {
             class="w-full rounded-xl border border-stone-200 bg-stone-50 px-2.5 py-2 text-xs text-stone-800">
             ${COURIERS.map(
               c => `<option value="${c.id}" ${state.courier === c.id ? 'selected' : ''}>
-                ${c.name} (${tier && tier.freeShipping ? 'FREE' : formatRp(c.fee)})
+                ${c.name} (${promo && promo.freeShipping ? 'FREE' : formatRp(c.fee)})
               </option>`
             ).join('')}
           </select>
         </div>
 
         <div>
-          <label class="block text-[11px] font-semibold uppercase tracking-wider text-stone-500 mb-1">Payment</label>
+          <label class="block text-[11px] font-semibold uppercase tracking-wider text-stone-500 mb-1">Preferred Payment</label>
           <select onchange="state.payment = this.value"
             class="w-full rounded-xl border border-stone-200 bg-stone-50 px-2.5 py-2 text-xs text-stone-800">
             ${PAYMENTS.map(
@@ -824,15 +914,17 @@ function renderBagModal() {
         </div>
       </div>
 
+      ${promoBoxHtml}
+
       <div class="bg-stone-50 rounded-xl p-3 space-y-1.5 text-xs">
         <div class="flex justify-between text-stone-600">
           <span>Subtotal</span>
           <span>${formatRp(subtotal)}</span>
         </div>
         ${
-          tier
+          promo
             ? `<div class="flex justify-between text-forest font-medium">
-                <span>Apiary Club (${tier.name} -${tier.discount}%)</span>
+                <span>Promo (${promo.code} -${promo.discount}%)</span>
                 <span>−${formatRp(discount)}</span>
               </div>`
             : ''
@@ -847,6 +939,12 @@ function renderBagModal() {
         </div>
       </div>
 
+<!-- Privacy & Payment Assurance -->
+      <div class="rounded-xl bg-amber-50/70 border border-amber-200/80 p-2.5 text-[11px] text-stone-600 leading-relaxed space-y-1">
+        <p><strong class="text-stone-800">Safe Payment:</strong> No card or PIN details are entered here. After tapping below, your order opens in our official WhatsApp (<span class="font-medium">0813-2161-5334</span>) to confirm transfer/QRIS details.</p>
+        <p><strong class="text-stone-800">Privacy Protected:</strong> Your address stays on your device and is shared only via encrypted WhatsApp for shipping.</p>
+      </div>
+
       <button onclick="placeOrder()"
         class="w-full py-3.5 rounded-full bg-forest text-white text-sm font-semibold shadow-md active:scale-95 transition">
         Place Order via WhatsApp • ${formatRp(total)}
@@ -854,7 +952,7 @@ function renderBagModal() {
     </div>`;
 }
 
-function placeOrder() {
+  function placeOrder() {
   if (!state.bag.length) return;
 
   const recipientName = (state.shipping.name || '').trim();
@@ -872,12 +970,12 @@ function placeOrder() {
     return;
   }
 
-const subtotal = state.bag.reduce((sum, i) => sum + i.price * i.qty, 0);
-  const tier = getActiveTier();
-  const discount = tier ? Math.round(subtotal * (tier.discount / 100)) : 0;
+  const subtotal = state.bag.reduce((sum, i) => sum + i.price * i.qty, 0);
+  const promo = getActivePromo();
+  const discount = promo ? Math.round(subtotal * (promo.discount / 100)) : 0;
   const courierObj = COURIERS.find(c => c.id === state.courier) || COURIERS[0];
   const paymentObj = PAYMENTS.find(p => p.id === state.payment) || PAYMENTS[0];
-  const shipping = tier && tier.freeShipping ? 0 : courierObj.fee;
+  const shipping = promo && promo.freeShipping ? 0 : courierObj.fee;
   const total = subtotal - discount + shipping;
 
   const order = {
@@ -888,12 +986,13 @@ const subtotal = state.bag.reduce((sum, i) => sum + i.price * i.qty, 0);
     address,
     customer: state.user ? `${state.user.name} (${state.user.contact})` : '',
     items: state.bag.map(i => `${i.name} ×${i.qty}`).join(', '),
-    discountText: tier ? `−${formatRp(discount)} (${tier.name} ${tier.discount}% OFF)` : '',
+    promoCode: promo ? promo.code : '',
+    discountText: promo ? `−${formatRp(discount)} (${promo.discount}% OFF)` : '',
     shippingText: shipping === 0 ? 'FREE' : formatRp(shipping),
     courier: courierObj.name,
     payment: paymentObj.name,
     total,
-    status: 'Processing'
+    status: 'Awaiting Confirmation'
   };
 
   state.orders.unshift(order);
@@ -906,35 +1005,61 @@ const subtotal = state.bag.reduce((sum, i) => sum + i.price * i.qty, 0);
   window.open(buildWhatsAppUrl(order), '_blank');
 }
 
-// Apiary Club Rendering
+// Apiary Club Rendering (Promo Code Locked)
 function renderClub() {
   const container = document.getElementById('club-tiers');
   if (!container) return;
 
-  const active = getActiveTier();
-  const statusBanner = active
-    ? `<div class="bg-forest text-white rounded-2xl p-4 flex items-center justify-between">
-        <div>
-          <span class="text-[11px] uppercase tracking-wider opacity-80">Active Member Tier</span>
-          <h3 class="font-serif text-xl font-semibold">${active.name} (${active.discount}% OFF)</h3>
+  const promo = getActivePromo();
+
+  const codeCard = promo
+    ? `<div class="bg-forest text-white rounded-2xl p-4 space-y-2.5 shadow-sm">
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="text-[10px] uppercase tracking-widest text-emerald-200/80 font-bold">ACTIVE MEMBER CODE</span>
+            <h3 class="font-serif text-2xl font-semibold">${promo.code} (${promo.discount}% OFF)</h3>
+            <p class="text-xs text-emerald-100/85 mt-0.5">${promo.label}${promo.freeShipping ? ' • Free Courier Delivery' : ''}</p>
+          </div>
+          <button onclick="removePromoCode('club')" class="px-3.5 py-1.5 rounded-full bg-white/15 text-xs font-semibold">
+            Remove
+          </button>
         </div>
-        <button onclick="activateTier(null)" class="px-3 py-1.5 rounded-full bg-white/15 text-xs font-medium">Deactivate</button>
       </div>`
-    : `<div class="bg-white rounded-2xl border border-stone-200 p-4 text-xs text-stone-500 leading-relaxed">
-        No active membership plan. Choose a tier below to unlock instant storewide savings.
+    : `<div class="bg-white rounded-2xl border border-stone-200 p-4 space-y-3 shadow-sm">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-widest text-forest">MEMBER PROMO CODE</span>
+          <h3 class="font-serif text-xl font-semibold text-stone-900 mt-0.5">Unlock Your Apiary Club Tier</h3>
+          <p class="text-xs text-stone-500 mt-1 leading-relaxed">Enter your personal member or campaign code below to apply storewide savings at checkout.</p>
+        </div>
+        <div class="flex gap-2">
+          <input id="club-code-input" type="text" placeholder="Enter promo code..."
+            class="flex-1 rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs uppercase font-semibold tracking-wider text-stone-900 focus:outline-none focus:border-forest" />
+          <button onclick="applyPromoCode(document.getElementById('club-code-input').value, 'club')"
+            class="px-5 py-2.5 rounded-xl bg-forest text-white text-xs font-semibold active:scale-95 transition">
+            Unlock
+          </button>
+        </div>
+        <button onclick="requestMemberCodeWhatsApp()"
+          class="w-full py-2 rounded-xl bg-stone-50 border border-stone-200/80 text-[11px] font-semibold text-forest">
+          Don't have a code? Request an invite on WhatsApp →
+        </button>
       </div>`;
 
   container.innerHTML =
-    statusBanner +
+    codeCard +
     CLUB_TIERS.map(t => {
-      const isCurrent = state.clubTier === t.id;
+      const isUnlocked = promo && promo.tierId === t.id;
       return `
       <div class="bg-white rounded-2xl p-4 relative transition ${
-        t.popular ? 'border-2 border-forest shadow-sm' : 'border border-stone-200'
+        isUnlocked
+          ? 'border-2 border-forest shadow-sm'
+          : t.popular
+          ? 'border border-forest/40'
+          : 'border border-stone-200'
       }">
         ${
           t.popular
-            ? `<span class="absolute -top-2.5 right-4 px-2.5 py-0.5 rounded-full bg-forest text-white text-[10px] font-bold tracking-wider">POPULAR</span>`
+            ? `<span class="absolute -top-2.5 right-4 px-2.5 py-0.5 rounded-full bg-forest text-white text-[10px] font-bold tracking-wider">MOST POPULAR</span>`
             : ''
         }
         <div class="flex items-start justify-between">
@@ -945,24 +1070,17 @@ function renderClub() {
           <span class="text-lg font-bold text-forest">${t.discount}% OFF</span>
         </div>
         <p class="text-xs text-stone-500 mt-1.5">${t.desc}</p>
-        <button onclick="activateTier('${t.id}')"
-          class="w-full mt-3.5 py-2.5 rounded-xl text-xs font-semibold transition ${
-            isCurrent || t.popular ? 'bg-forest text-white' : 'bg-stone-100 text-stone-800'
-          }">
-          ${isCurrent ? '✓ Active Plan' : `Activate ${t.discount}% OFF`}
-        </button>
+        <div class="mt-3 pt-2.5 border-t border-stone-100 flex items-center justify-between text-[11px]">
+          <span class="${isUnlocked ? 'text-forest font-bold' : 'text-stone-400 font-medium'}">
+            ${isUnlocked ? `✓ Unlocked with ${promo.code}` : '🔒 Unlocked via Member Promo Code'}
+          </span>
+          ${t.freeShipping ? '<span class="text-forest font-semibold">+ Free Delivery</span>' : ''}
+        </div>
       </div>`;
     }).join('');
 }
 
-function activateTier(id) {
-  state.clubTier = id;
-  saveState();
-  renderClub();
-  showToast(id ? 'Apiary Club discount activated!' : 'Membership deactivated');
-}
-
-// Account Rendering
+  // Account Rendering
 function renderAccount() {
   const container = document.getElementById('account-content');
   if (!container) return;
@@ -970,26 +1088,19 @@ function renderAccount() {
   const authCard = state.user
     ? `<div class="bg-white rounded-2xl border border-stone-200 p-4 flex items-center justify-between">
         <div>
-          <span class="text-[11px] uppercase tracking-wider text-forest font-semibold">Signed In</span>
+          <span class="text-[11px] uppercase tracking-wider text-forest font-semibold">Saved Profile</span>
           <h3 class="font-serif text-lg font-semibold text-stone-900">${escapeHtml(state.user.name)}</h3>
           <p class="text-xs text-stone-500">${escapeHtml(state.user.contact)}</p>
         </div>
         <button onclick="signOutUser()" class="px-3.5 py-2 rounded-full border border-stone-200 text-xs font-medium text-stone-600">
-          Sign Out
+          Clear
         </button>
       </div>`
     : `<div class="bg-white rounded-2xl border border-stone-200 p-4 space-y-3">
-        <button onclick="signInGoogle()"
-          class="w-full py-2.5 rounded-xl border border-stone-200 bg-white flex items-center justify-center gap-2.5 text-xs font-semibold text-stone-800 shadow-sm active:scale-95 transition">
-          <svg class="w-4 h-4" viewBox="0 0 24 24">
-            <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
-            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/>
-            <path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/>
-            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
-          </svg>
-          Continue with Google
-        </button>
-        <div class="text-center text-[11px] text-stone-400">— or Sign In with Phone (+62) —</div>
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-widest text-forest">FAST CHECKOUT PROFILE</span>
+          <p class="text-xs text-stone-500 mt-0.5">Save your name & WhatsApp number on this device for quicker orders.</p>
+        </div>
         <input id="login-name" type="text" placeholder="Full Name"
           class="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs" />
         <div class="flex gap-2">
@@ -999,7 +1110,7 @@ function renderAccount() {
         </div>
         <button onclick="signInPhone()"
           class="w-full py-3 rounded-xl bg-forest text-white text-xs font-semibold active:scale-95 transition">
-          Send OTP Code
+          Save Details
         </button>
       </div>`;
 
@@ -1013,6 +1124,11 @@ function renderAccount() {
             <span class="text-xs font-bold text-stone-900">${formatRp(o.total)}</span>
           </div>
           <p class="text-[11px] text-stone-600 leading-relaxed">${escapeHtml(o.items)}</p>
+          ${
+            o.promoCode
+              ? `<span class="inline-block px-2 py-0.5 rounded bg-emerald-100 text-forest text-[10px] font-bold">Code: ${escapeHtml(o.promoCode)}</span>`
+              : ''
+          }
           ${
             o.address
               ? `<p class="text-[11px] text-stone-500 leading-snug">📍 ${escapeHtml(o.recipientName || '')}${
@@ -1040,21 +1156,13 @@ function renderAccount() {
       </div>
       ${ordersHtml}
     </div>`;
-    }
-
-
-function signInGoogle() {
-  state.user = { name: 'Baduy Forest Customer', contact: 'Signed in via Google' };
-  saveState();
-  renderAccount();
-  showToast('Signed in with Google');
 }
 
-function signInPhone() {
-  const name = (document.getElementById('login-name')?.value || '').trim() || 'Guest Customer';
+  function signInPhone() {
+  const name = (document.getElementById('login-name')?.value || '').trim();
   const phone = (document.getElementById('login-phone')?.value || '').trim();
-  if (!phone) {
-    showToast('Please enter your +62 phone number');
+  if (!name || !phone) {
+    showToast('Please enter both your name and +62 number');
     return;
   }
   state.user = { name, contact: `+62 ${phone}` };
@@ -1062,7 +1170,7 @@ function signInPhone() {
   if (!state.shipping.phone) state.shipping.phone = `+62 ${phone}`;
   saveState();
   renderAccount();
-  showToast('OTP verified — welcome!');
+  showToast('Details saved for fast checkout!');
 }
 
 function signOutUser() {
@@ -1115,5 +1223,4 @@ document.addEventListener('DOMContentLoaded', () => {
   updateBagBadge();
   renderShop();
 });
-
-
+      
