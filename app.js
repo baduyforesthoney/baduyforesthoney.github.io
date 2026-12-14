@@ -1,5 +1,6 @@
-// Baduy Forest Honey — Storefront & PWA App (v8.1 Compact)
+// Baduy Forest Honey — Storefront & PWA App (v9)
 const WHATSAPP_NUMBER = '6281321615334';
+const GOOGLE_CLIENT_ID = ''; // Paste your Google Cloud OAuth Web Client ID here
 
 const PROMO_CODES = {
   BADUYFH10: { code: 'BADUYFH10', tierId: 'rimba', label: 'Rimba Starter', discount: 10, freeShipping: false },
@@ -28,13 +29,13 @@ const PRODUCTS = SKU_DATA.map(([id, name, flavor, packaging, weight, nectar, pri
 }));
 
 const HAMPERS = [
-  { id: 'h-red', name: 'Single Red Honey Box', badge: 'Gift Ready', price: 110000, images: ['h-red.jpg'], desc: '1× Red Small 280g glass jar with a natural wooden honey dipper in a kraft-lined rigid gift box.' },
-  { id: 'h-black', name: 'Single Black Honey Box', badge: 'Gift Ready', price: 125000, images: ['h-black.jpg'], desc: '1× Black Small 280g glass jar with a natural wooden honey dipper in a kraft-lined rigid gift box.' },
-  { id: 'h-duo-classic', name: 'Matte Black Duo Box', badge: 'Best Seller', price: 170000, images: ['h-duo-classic.jpg'], desc: '1× Red 280g + 1× Black 280g glass jars, wooden dipper, and greeting card in a matte black rigid box with gold satin ribbon.' },
-  { id: 'h-ivory', name: 'Ivory Ribbon Duo Box', badge: 'Signature Ribbon', price: 199000, images: ['h-ivory-1.jpg', 'h-ivory-2.jpg'], desc: '1× Red 280g + 1× Black 280g glass jars and wooden dipper in an embossed ivory hardbox with gold Baduy Forest Honey ribbon.' },
-  { id: 'h-duo', name: 'Duo Beehive Ceramic Set', badge: 'Artisan Edition', price: 300000, images: ['h-duo.jpg'], desc: '1× Red 280g + 1× Black 280g glass jars, glazed ceramic beehive pot, wooden spoon, and greeting card in a rigid box.' },
-  { id: 'h-royal', name: 'The Grand Feast', badge: 'Family Sharing Edition', price: 2999000, images: ['h-royal.jpg', 'h-royal-1.jpg', 'h-royal-2.jpg'], desc: '3× Artisan Butter Cookies (Nastar, Almond, Kastengel), 2× Rare Wild Honey 280g, glass honey server jar with wooden dipper, and greeting card.' },
-  { id: 'h-imperial', name: 'The Legacy Edition', badge: "Limited Collector's Series", price: 3999000, images: ['h-imperial.jpg', 'h-imperial-1.jpg'], desc: '2× Premium Smoked Glassware cups & saucers, 2× Rare Wild Honey 280g, 2× Artisan Butter Cookies, glass honey server jar & dipper.' }
+  { id: 'h-red', name: 'Single Red Honey Box', badge: 'Gift Ready', price: 145000, images: ['h-red.jpg'], desc: '1× Red Small 280g glass jar with a natural wooden honey dipper in a kraft-lined rigid gift box.' },
+  { id: 'h-black', name: 'Single Black Honey Box', badge: 'Gift Ready', price: 175000, images: ['h-black.jpg'], desc: '1× Black Small 280g glass jar with a natural wooden honey dipper in a kraft-lined rigid gift box.' },
+  { id: 'h-duo-classic', name: 'Matte Black Duo Box', badge: 'Best Seller', price: 225000, images: ['h-duo-classic.jpg'], desc: '1× Red 280g + 1× Black 280g glass jars, wooden dipper, and greeting card in a matte black rigid box with gold satin ribbon.' },
+  { id: 'h-ivory', name: 'Ivory Ribbon Duo Box', badge: 'Signature Ribbon', price: 250000, images: ['h-ivory-1.jpg', 'h-ivory-2.jpg'], desc: '1× Red 280g + 1× Black 280g glass jars and wooden dipper in an embossed ivory hardbox with gold Baduy Forest Honey ribbon.' },
+  { id: 'h-duo', name: 'Duo Beehive Ceramic Set', badge: 'Artisan Edition', price: 350000, images: ['h-duo.jpg'], desc: '1× Red 280g + 1× Black 280g glass jars, glazed ceramic beehive pot, wooden spoon, and greeting card in a rigid box.' },
+  { id: 'h-royal', name: 'The Grand Feast', badge: 'Family Sharing Edition', price: 2299000, images: ['h-royal.jpg', 'h-royal-1.jpg', 'h-royal-2.jpg'], desc: '3× Artisan Butter Cookies (Nastar, Almond, Kastengel), 2× Rare Wild Honey 280g, glass honey server jar with wooden dipper, and greeting card.' },
+  { id: 'h-imperial', name: 'The Legacy Edition', badge: "Limited Collector's Series", price: 3199000, images: ['h-imperial.jpg', 'h-imperial-1.jpg'], desc: '2× Premium Smoked Glassware cups & saucers, 2× Rare Wild Honey 280g, 2× Artisan Butter Cookies, glass honey server jar & dipper.' }
 ];
 
 const CLUB_TIERS = [
@@ -84,6 +85,55 @@ function saveState() {
   localStorage.setItem('bf_shipping', JSON.stringify(state.shipping));
 }
 
+// Official Google Identity Services (GIS)
+function loadGoogleScript() {
+  if (document.getElementById('google-gis')) return;
+  const s = document.createElement('script');
+  s.id = 'google-gis';
+  s.src = 'https://accounts.google.com/gsi/client';
+  s.async = true;
+  s.defer = true;
+  s.onload = () => { if (state.tab === 'account') renderGoogleButton(); };
+  document.head.appendChild(s);
+}
+
+function decodeJwt(token) {
+  const b64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+  const json = decodeURIComponent(atob(b64).split('').map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join(''));
+  return JSON.parse(json);
+}
+
+function handleGoogleCredential(res) {
+  try {
+    const p = decodeJwt(res.credential);
+    state.user = { name: p.name || 'Google Member', email: p.email || '', picture: p.picture || '', provider: 'google' };
+    if (!state.shipping.name && p.name) state.shipping.name = p.name;
+    saveState();
+    renderAccount();
+    showToast(`Signed in as ${state.user.name}`);
+  } catch {
+    showToast('Google sign-in failed. Please try again.');
+  }
+}
+
+function renderGoogleButton() {
+  const wrap = document.getElementById('google-btn-wrap');
+  if (!wrap) return;
+  if (GOOGLE_CLIENT_ID && window.google?.accounts?.id) {
+    wrap.innerHTML = '';
+    google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: handleGoogleCredential });
+    google.accounts.id.renderButton(wrap, { theme: 'outline', size: 'large', shape: 'pill', width: 280 });
+  }
+}
+
+function signOutUser() {
+  if (window.google?.accounts?.id) google.accounts.id.disableAutoSelect();
+  state.user = null;
+  saveState();
+  renderAccount();
+  showToast('Signed out of account');
+}
+
 const getActivePromo = () => (state.promoCode ? PROMO_CODES[state.promoCode] || null : null);
 
 function applyPromoCode(raw, src = 'club') {
@@ -114,6 +164,7 @@ function buildWhatsAppUrl(o) {
     'Hello Baduy Forest Honey! I would like to confirm my order:', '',
     `*Order ID:* ${o.id}`,
     o.recipientName ? `*Recipient:* ${o.recipientName}${o.recipientPhone ? ` (${o.recipientPhone})` : ''}` : null,
+    o.customerEmail ? `*Account:* ${o.customerEmail}` : null,
     o.address ? `*Delivery Address:* ${o.address}` : null,
     `*Items:* ${o.items}`,
     o.promoCode ? `*Promo Code:* ${o.promoCode} (${o.discountText})` : null,
@@ -170,10 +221,19 @@ function renderShop() {
     </div>`).join('') : `<div class="col-span-2 text-center py-12 text-stone-400 text-sm">No honey matched "${esc(state.search)}".</div>`;
 }
 
+function getCustomBoxPrice() {
+  let base = state.customBox.style === 'ivory' ? 250000 : 225000;
+  const blackCount = [state.customBox.jar1, state.customBox.jar2].filter(j => j.includes('Black')).length;
+  if (blackCount === 0) base -= 10000;
+  if (blackCount === 2) base += 10000;
+  return base;
+}
+
 function renderHampers() {
   const el = document.getElementById('hampers-list');
   if (!el) return;
   const isIvory = state.customBox.style === 'ivory';
+  const customPrice = getCustomBoxPrice();
   el.innerHTML = HAMPERS.map(h => `
     <div class="bg-white rounded-2xl border border-stone-200/80 shadow-sm overflow-hidden">
       <div onclick="openHamperModal('${h.id}',0)" class="cursor-pointer">
@@ -198,25 +258,34 @@ function renderHampers() {
         <span class="absolute top-3 left-3 px-3 py-1 rounded-full text-xs font-semibold bg-forest text-white">Custom Gift Builder</span>
       </div>
       <div class="p-4 space-y-3">
-        <h3 class="font-serif text-xl font-semibold text-stone-900">Build Your Custom Duo Box</h3>
-        <div class="grid grid-cols-2 gap-2">
-          <button type="button" onclick="state.customBox.style='black';renderHampers()" class="p-2.5 rounded-xl border text-left ${!isIvory ? 'border-forest bg-forest/5 text-forest font-semibold' : 'border-stone-200 text-stone-600'}"><div class="text-xs">Matte Black Ribbon</div><div class="text-[11px]">Rp 170.000</div></button>
-          <button type="button" onclick="state.customBox.style='ivory';renderHampers()" class="p-2.5 rounded-xl border text-left ${isIvory ? 'border-forest bg-forest/5 text-forest font-semibold' : 'border-stone-200 text-stone-600'}"><div class="text-xs">Embossed Ivory Ribbon</div><div class="text-[11px]">Rp 199.000</div></button>
+        <div>
+          <h3 class="font-serif text-xl font-semibold text-stone-900">Build Your Custom Duo Box</h3>
+          <p class="text-xs text-stone-500 mt-0.5">Select your rigid box finish, two 280g glass jars, and a greeting card note.</p>
         </div>
         <div class="grid grid-cols-2 gap-2">
-          <select onchange="state.customBox.jar1=this.value" class="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs">
+          <button type="button" onclick="state.customBox.style='black';renderHampers()" class="p-2.5 rounded-xl border text-left ${!isIvory ? 'border-forest bg-forest/5 text-forest font-semibold' : 'border-stone-200 text-stone-600'}"><div class="text-xs">Matte Black Ribbon</div><div class="text-[11px]">From Rp 215.000</div></button>
+          <button type="button" onclick="state.customBox.style='ivory';renderHampers()" class="p-2.5 rounded-xl border text-left ${isIvory ? 'border-forest bg-forest/5 text-forest font-semibold' : 'border-stone-200 text-stone-600'}"><div class="text-xs">Embossed Ivory Ribbon</div><div class="text-[11px]">From Rp 240.000</div></button>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <select onchange="state.customBox.jar1=this.value;renderHampers()" class="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs">
             <option ${state.customBox.jar1 === 'Red Honey 280g' ? 'selected' : ''}>Red Honey 280g</option>
             <option ${state.customBox.jar1 === 'Black Honey 280g' ? 'selected' : ''}>Black Honey 280g</option>
           </select>
-          <select onchange="state.customBox.jar2=this.value" class="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs">
+          <select onchange="state.customBox.jar2=this.value;renderHampers()" class="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs">
             <option ${state.customBox.jar2 === 'Black Honey 280g' ? 'selected' : ''}>Black Honey 280g</option>
             <option ${state.customBox.jar2 === 'Red Honey 280g' ? 'selected' : ''}>Red Honey 280g</option>
           </select>
         </div>
-        <input type="text" value="${esc(state.customBox.note)}" oninput="state.customBox.note=this.value" placeholder="Greeting card note (optional)..." class="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs" />
+        <input type="text" maxlength="120" value="${esc(state.customBox.note)}" oninput="state.customBox.note=this.value" placeholder="Greeting card note (max 120 chars, optional)..." class="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs" />
+        <div class="rounded-xl bg-stone-50 border border-stone-200/80 p-3 text-[11px] text-stone-600 space-y-1 leading-relaxed">
+          <div class="font-bold text-stone-800 uppercase tracking-wider text-[10px]">Custom Box Terms & Conditions</div>
+          <p>• <strong>Pricing:</strong> Base Duo (1 Red + 1 Black) is Rp 225.000 (Black Box) / Rp 250.000 (Ivory Box); 2× Red is −Rp 10.000 and 2× Black is +Rp 10.000.</p>
+          <p>• <strong>Preparation:</strong> Custom hampers require 1–2 business days to assemble before courier dispatch.</p>
+          <p>• <strong>Greeting Card & Returns:</strong> Notes are printed exactly as typed; custom-assembled gift boxes are final sale once packed.</p>
+        </div>
         <div class="flex items-center justify-between pt-1">
-          <span class="font-bold text-base">${formatRp(isIvory ? 199000 : 170000)}</span>
-          <button onclick="addCustomBoxToBag()" class="px-5 py-2.5 rounded-full bg-forest text-white text-xs font-semibold">Add Custom Box</button>
+          <span class="font-bold text-base">${formatRp(customPrice)}</span>
+          <button onclick="addCustomBoxToBag()" class="px-5 py-2.5 rounded-full bg-forest text-white text-xs font-semibold active:scale-95 transition">Add Custom Box</button>
         </div>
       </div>
     </div>`;
@@ -228,7 +297,7 @@ function addCustomBoxToBag() {
   const id = `custom-${state.customBox.style}-${state.customBox.jar1}-${state.customBox.jar2}-${note}`;
   const found = state.bag.find(i => i.id === id);
   if (found) found.qty += 1;
-  else state.bag.push({ id, name: `${isIvory ? 'Embossed Ivory Duo Box' : 'Matte Black Duo Box'} (${state.customBox.jar1} + ${state.customBox.jar2})${note ? ` • Note: "${note}"` : ''}`, price: isIvory ? 199000 : 170000, image: isIvory ? 'h-ivory-1.jpg' : 'h-duo-classic.jpg', qty: 1 });
+  else state.bag.push({ id, name: `${isIvory ? 'Embossed Ivory Duo Box' : 'Matte Black Duo Box'} (${state.customBox.jar1} + ${state.customBox.jar2})${note ? ` • Note: "${note}"` : ''}`, price: getCustomBoxPrice(), image: isIvory ? 'h-ivory-1.jpg' : 'h-duo-classic.jpg', qty: 1 });
   saveState(); updateBagBadge(); showToast('Custom Duo Box added to bag');
 }
 
@@ -274,6 +343,16 @@ function openHamperModal(id, idx = 0) {
   document.getElementById('detail-modal').classList.remove('hidden');
 }
 
+function openInfoModal(title, htmlBody) {
+  document.getElementById('detail-modal-body').innerHTML = `
+    <div class="flex items-center justify-between pb-3 border-b border-stone-100">
+      <h2 class="font-serif text-xl font-semibold text-stone-900">${title}</h2>
+      <button onclick="closeDetailModal()" class="w-8 h-8 rounded-full bg-stone-100 text-stone-700 flex items-center justify-center text-xs font-bold">✕</button>
+    </div>
+    <div class="pt-3 text-xs text-stone-600 space-y-2.5 leading-relaxed">${htmlBody}</div>`;
+  document.getElementById('detail-modal').classList.remove('hidden');
+}
+
 const closeDetailModal = () => document.getElementById('detail-modal')?.classList.add('hidden');
 const closeBagModal = () => document.getElementById('bag-modal')?.classList.add('hidden');
 
@@ -295,7 +374,7 @@ function updateQty(idx, delta) {
 
 function openBagModal() {
   if (!state.shipping.name && state.user?.name) state.shipping.name = state.user.name;
-  if (!state.shipping.phone && state.user?.contact) state.shipping.phone = state.user.contact;
+  if (!state.shipping.phone && state.user?.phone) state.shipping.phone = state.user.phone;
   renderBagModal();
   document.getElementById('bag-modal')?.classList.remove('hidden');
 }
@@ -348,7 +427,7 @@ function renderBagModal() {
         </select>
       </div>
       ${promo ? `
-      <div class="flex items-center justify-between bg-emerald-50 border border-forest/25 rounded-xl px-3 py-2 text-xs">
+        <div class="flex items-center justify-between bg-emerald-50 border border-forest/25 rounded-xl px-3 py-2 text-xs">
           <span><strong class="text-forest">${promo.code}</strong> (${promo.discount}% OFF${promo.freeShipping ? ' + Free Delivery' : ''})</span>
           <button type="button" onclick="removePromoCode('bag')" class="font-bold text-stone-500">✕</button>
         </div>` : `
@@ -389,6 +468,7 @@ function placeOrder() {
     id: 'BF-' + Math.floor(100000 + Math.random() * 900000),
     recipientName,
     recipientPhone: state.shipping.phone.trim(),
+    customerEmail: state.user?.email || '',
     address,
     items: state.bag.map(i => `${i.name} ×${i.qty}`).join(', '),
     promoCode: promo ? promo.code : '',
@@ -450,22 +530,76 @@ function renderClub() {
   }).join('');
 }
 
+function openAddressModal() {
+  openInfoModal('Saved Delivery Address', `
+    <input id="modal-ship-name" type="text" value="${esc(state.shipping.name)}" placeholder="Recipient Full Name" class="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2.5 text-xs" />
+    <input id="modal-ship-phone" type="tel" value="${esc(state.shipping.phone)}" placeholder="WhatsApp Number (+62...)" class="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2.5 text-xs" />
+    <textarea id="modal-ship-addr" rows="3" placeholder="Full Street Address, District, City, Postal Code" class="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2.5 text-xs">${esc(state.shipping.address)}</textarea>
+    <button onclick="state.shipping={name:document.getElementById('modal-ship-name').value.trim(),phone:document.getElementById('modal-ship-phone').value.trim(),address:document.getElementById('modal-ship-addr').value.trim()};saveState();closeDetailModal();renderAccount();showToast('Address saved!')"
+      class="w-full py-3 rounded-xl bg-forest text-white text-xs font-semibold">Save Address</button>`);
+    }
 function renderAccount() {
   const el = document.getElementById('account-content');
   if (!el) return;
-  const auth = state.user ? `
-    <div class="bg-white rounded-2xl border border-stone-200 p-4 flex items-center justify-between">
-      <div><span class="text-[11px] uppercase text-forest font-semibold">Saved Profile</span><h3 class="font-serif text-lg font-semibold">${esc(state.user.name)}</h3><p class="text-xs text-stone-500">${esc(state.user.contact)}</p></div>
-      <button onclick="state.user=null;saveState();renderAccount()" class="px-3.5 py-2 rounded-full border text-xs">Clear</button>
-    </div>` : `
-    <div class="bg-white rounded-2xl border border-stone-200 p-4 space-y-3">
-      <div class="text-[10px] font-bold uppercase tracking-widest text-forest">FAST CHECKOUT PROFILE</div>
-      <input id="login-name" type="text" placeholder="Full Name" class="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs" />
-      <div class="flex gap-2">
-        <span class="px-3 py-2.5 rounded-xl bg-stone-100 border text-xs font-semibold">+62</span>
-        <input id="login-phone" type="tel" placeholder="81234567890" class="flex-1 rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs" />
+  const promo = getActivePromo();
+
+  const profileHeader = state.user ? `
+    <div class="bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-sm">
+      <div class="p-4 flex items-center gap-3.5">
+        ${state.user.picture ? `<img src="${esc(state.user.picture)}" class="w-12 h-12 rounded-full object-cover border border-stone-200" />` : `<div class="w-12 h-12 rounded-full bg-forest text-white font-serif text-xl font-bold flex items-center justify-center">${esc((state.user.name || 'B')[0].toUpperCase())}</div>`}
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center gap-1.5">
+            <h3 class="font-serif text-lg font-semibold text-stone-900 truncate">${esc(state.user.name)}</h3>
+            <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-forest text-[10px] font-bold">Google Verified</span>
+          </div>
+          <p class="text-xs text-stone-500 truncate">${esc(state.user.email || state.user.phone || '')}</p>
+        </div>
+        <button onclick="signOutUser()" class="px-3 py-1.5 rounded-full border border-stone-200 text-[11px] font-semibold text-stone-600">Sign Out</button>
       </div>
-      <button onclick="saveProfile()" class="w-full py-3 rounded-xl bg-forest text-white text-xs font-semibold">Save Details</button>
+      <div onclick="switchTab('club')" class="bg-amber-100/80 border-t border-amber-200/80 px-4 py-2.5 flex items-center justify-between cursor-pointer">
+        <span class="text-xs font-semibold text-amber-950">★ ${promo ? `Apiary Club Active: ${promo.code} (${promo.discount}% OFF)` : 'Join Apiary Club • Unlock up to 20% OFF'}</span>
+        <span class="text-xs font-bold text-amber-900">→</span>
+      </div>
+    </div>` : `
+    <div class="bg-white rounded-2xl border border-stone-200 p-4 space-y-3 shadow-sm">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-widest text-forest">GOOGLE ACCOUNT</span>
+          <h3 class="font-serif text-lg font-semibold text-stone-900">Sign in to Baduy Forest</h3>
+        </div>
+        <button onclick="window.open('https://wa.me/${WHATSAPP_NUMBER}?text='+encodeURIComponent('Hello Baduy Forest Honey Help Center!'),'_blank')" class="px-3 py-1.5 rounded-full bg-stone-100 text-[11px] font-semibold text-stone-700">? Help Center</button>
+      </div>
+      <div id="google-btn-wrap" class="flex justify-center py-1">
+        <button onclick="showToast('Add your Google Cloud Client ID in app.js to activate live Google Sign-In')"
+          class="w-full py-2.5 px-4 rounded-full border border-stone-300 bg-white flex items-center justify-center gap-2.5 text-xs font-semibold text-stone-800 shadow-sm active:scale-95 transition">
+          <span class="font-bold text-blue-600">G</span> Continue with Google
+        </button>
+      </div>
+      <p class="text-[11px] text-stone-400 text-center">Official Google OAuth • We never see or store your password.</p>
+    </div>`;
+
+  const menuCard = `
+    <div class="bg-white rounded-2xl border border-stone-200 divide-y divide-stone-100 shadow-sm overflow-hidden">
+      <button onclick="openAddressModal()" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-stone-50">
+        <div><div class="text-xs font-semibold text-stone-900">Saved Addresses</div><div class="text-[11px] text-stone-400 line-clamp-1">${state.shipping.address ? esc(state.shipping.address) : 'Add your default delivery address'}</div></div>
+        <span class="text-stone-400 text-sm">›</span>
+      </button>
+      <button onclick="switchTab('club')" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-stone-50">
+        <div><div class="text-xs font-semibold text-stone-900">Promos & Vouchers</div><div class="text-[11px] text-stone-400">${promo ? `Active: ${promo.code} (${promo.discount}% OFF)` : 'Enter a member promo code'}</div></div>
+        <span class="text-stone-400 text-sm">›</span>
+      </button>
+      <button onclick="openInfoModal('Terms of Service', '<p><strong>1. Authentic Harvest:</strong> All Baduy Forest Honey is raw, unheated, and wild-harvested from Banten, West Java.</p><p><strong>2. Orders & Payment:</strong> Orders placed via our catalog are confirmed via our official WhatsApp (0813-2161-5334) prior to dispatch.</p><p><strong>3. Custom Hampers:</strong> Custom Duo Boxes require 1–2 business days assembly and are final sale once packed.</p>')" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-stone-50">
+        <div class="text-xs font-semibold text-stone-900">Terms of Service</div>
+        <span class="text-stone-400 text-sm">›</span>
+      </button>
+      <button onclick="openInfoModal('Privacy Policy & Safety', '<p><strong>Zero Server Exposure:</strong> Your saved address and order history stay locally on your device.</p><p><strong>Safe Payments:</strong> We never ask for credit card numbers, PINs, or OTPs inside this app. All payments are verified directly through official WhatsApp (0813-2161-5334).</p>')" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-stone-50">
+        <div class="text-xs font-semibold text-stone-900">Privacy Policy & Account Safety</div>
+        <span class="text-stone-400 text-sm">›</span>
+      </button>
+      <button onclick="window.open('https://wa.me/${WHATSAPP_NUMBER}?text='+encodeURIComponent('Hello Baduy Forest Honey! I need help with an order.'),'_blank')" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-stone-50">
+        <div class="text-xs font-semibold text-stone-900">Help & Reports (WhatsApp)</div>
+        <span class="text-stone-400 text-sm">›</span>
+      </button>
     </div>`;
 
   const orders = state.orders.length ? state.orders.map(o => `
@@ -480,17 +614,14 @@ function renderAccount() {
       </div>
     </div>`).join('') : '<p class="text-xs text-stone-400 py-4 text-center">No orders placed yet.</p>';
 
-  el.innerHTML = `${auth}<div class="bg-white rounded-2xl border border-stone-200 p-4 space-y-3"><div class="text-[11px] font-bold uppercase text-stone-700">My Orders</div>${orders}</div>`;
-}
+  el.innerHTML = `${profileHeader}${menuCard}
+    <div class="bg-white rounded-2xl border border-stone-200 p-4 space-y-3 shadow-sm">
+      <div class="text-[11px] font-bold uppercase text-stone-700">Recent Activities & Orders</div>
+      ${orders}
+    </div>
+    <p class="text-center text-[11px] text-stone-400 pt-1">Baduy Forest Honey • App Version 2.0</p>`;
 
-function saveProfile() {
-  const name = (document.getElementById('login-name')?.value || '').trim();
-  const phone = (document.getElementById('login-phone')?.value || '').trim();
-  if (!name || !phone) return showToast('Please enter both name and +62 number');
-  state.user = { name, contact: `+62 ${phone}` };
-  if (!state.shipping.name) state.shipping.name = name;
-  if (!state.shipping.phone) state.shipping.phone = `+62 ${phone}`;
-  saveState(); renderAccount(); showToast('Details saved!');
+  if (!state.user) renderGoogleButton();
 }
 
 function showToast(msg) {
@@ -498,14 +629,15 @@ function showToast(msg) {
   if (!t) {
     t = document.createElement('div');
     t.id = 'bf-toast';
-    t.className = 'fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-stone-900 text-white text-xs font-medium shadow-lg transition-opacity pointer-events-none';
+    t.className = 'fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-stone-900 text-white text-xs font-medium shadow-lg transition-opacity pointer-events-none text-center max-w-xs';
     document.body.appendChild(t);
   }
   t.textContent = msg; t.style.opacity = '1';
-  clearTimeout(window._bfT); window._bfT = setTimeout(() => { t.style.opacity = '0'; }, 2200);
+  clearTimeout(window._bfT); window._bfT = setTimeout(() => { t.style.opacity = '0'; }, 2400);
 }
 
 function initApp() {
+  loadGoogleScript();
   document.getElementById('search-input')?.addEventListener('input', e => { state.search = e.target.value; renderShop(); });
   document.querySelectorAll('.filter-pill').forEach(btn => btn.addEventListener('click', () => {
     state.filter = btn.dataset.filter;
