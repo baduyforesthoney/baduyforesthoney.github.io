@@ -1,6 +1,6 @@
-// Baduy Forest Honey — Storefront & PWA App (v9)
+// Baduy Forest Honey — Complete Storefront & PWA App (v9.1)
 const WHATSAPP_NUMBER = '6281321615334';
-const GOOGLE_CLIENT_ID = ''; // Paste your Google Cloud OAuth Web Client ID here
+const GOOGLE_CLIENT_ID = '281180371848-b8q4n9if4es3dq7ot4tigpoautle8kfo.apps.googleusercontent.com';
 
 const PROMO_CODES = {
   BADUYFH10: { code: 'BADUYFH10', tierId: 'rimba', label: 'Rimba Starter', discount: 10, freeShipping: false },
@@ -118,12 +118,10 @@ function handleGoogleCredential(res) {
 
 function renderGoogleButton() {
   const wrap = document.getElementById('google-btn-wrap');
-  if (!wrap) return;
-  if (GOOGLE_CLIENT_ID && window.google?.accounts?.id) {
-    wrap.innerHTML = '';
-    google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: handleGoogleCredential });
-    google.accounts.id.renderButton(wrap, { theme: 'outline', size: 'large', shape: 'pill', width: 280 });
-  }
+  if (!wrap || !GOOGLE_CLIENT_ID || !window.google?.accounts?.id) return;
+  wrap.innerHTML = '';
+  google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: handleGoogleCredential });
+  google.accounts.id.renderButton(wrap, { theme: 'outline', size: 'large', shape: 'pill', width: 280 });
 }
 
 function signOutUser() {
@@ -131,7 +129,7 @@ function signOutUser() {
   state.user = null;
   saveState();
   renderAccount();
-  showToast('Signed out of account');
+  showToast('Signed out of Google account');
 }
 
 const getActivePromo = () => (state.promoCode ? PROMO_CODES[state.promoCode] || null : null);
@@ -479,7 +477,7 @@ function placeOrder() {
     total
   };
 
-  state.orders.unshift(order);
+state.orders.unshift(order);
   state.bag = [];
   saveState(); updateBagBadge(); closeBagModal(); switchTab('account');
   showToast(`Order ${order.id} created — opening WhatsApp...`);
@@ -537,7 +535,8 @@ function openAddressModal() {
     <textarea id="modal-ship-addr" rows="3" placeholder="Full Street Address, District, City, Postal Code" class="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2.5 text-xs">${esc(state.shipping.address)}</textarea>
     <button onclick="state.shipping={name:document.getElementById('modal-ship-name').value.trim(),phone:document.getElementById('modal-ship-phone').value.trim(),address:document.getElementById('modal-ship-addr').value.trim()};saveState();closeDetailModal();renderAccount();showToast('Address saved!')"
       class="w-full py-3 rounded-xl bg-forest text-white text-xs font-semibold">Save Address</button>`);
-    }
+}
+
 function renderAccount() {
   const el = document.getElementById('account-content');
   if (!el) return;
@@ -570,7 +569,7 @@ function renderAccount() {
         <button onclick="window.open('https://wa.me/${WHATSAPP_NUMBER}?text='+encodeURIComponent('Hello Baduy Forest Honey Help Center!'),'_blank')" class="px-3 py-1.5 rounded-full bg-stone-100 text-[11px] font-semibold text-stone-700">? Help Center</button>
       </div>
       <div id="google-btn-wrap" class="flex justify-center py-1">
-        <button onclick="showToast('Add your Google Cloud Client ID in app.js to activate live Google Sign-In')"
+        <button onclick="if(window.google?.accounts?.id){renderGoogleButton();}else{showToast('Loading Google Sign-In, tap again in a second...');}"
           class="w-full py-2.5 px-4 rounded-full border border-stone-300 bg-white flex items-center justify-center gap-2.5 text-xs font-semibold text-stone-800 shadow-sm active:scale-95 transition">
           <span class="font-bold text-blue-600">G</span> Continue with Google
         </button>
