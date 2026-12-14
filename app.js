@@ -426,14 +426,6 @@ function renderBagModal() {
   if (!state.bag.length) {
     body.innerHTML = `<div class="text-center py-12"><p class="font-serif text-lg text-stone-700">Your bag is empty</p><button onclick="closeBagModal()" class="mt-4 px-5 py-2.5 rounded-full bg-forest text-white text-xs font-semibold">Browse Catalog</button></div>`;
     return;
-}
-
-function renderBagModal() {
-  const body = document.getElementById('bag-modal-body');
-  if (!body) return;
-  if (!state.bag.length) {
-    body.innerHTML = `<div class="text-center py-12"><p class="font-serif text-lg text-stone-700">Your bag is empty</p><button onclick="closeBagModal()" class="mt-4 px-5 py-2.5 rounded-full bg-forest text-white text-xs font-semibold">Browse Catalog</button></div>`;
-    return;
   }
   const subtotal = state.bag.reduce((s, i) => s + i.price * i.qty, 0);
   const promo = getActivePromo();
