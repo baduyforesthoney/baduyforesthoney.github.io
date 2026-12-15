@@ -1,4 +1,4 @@
-// Baduy Forest Honey — Complete Storefront, Pure-Code Membership Card, Recycling & OTW Tracker (v12)
+// Baduy Forest Honey — Storefront, Pure-Code Membership Card, Recycling & Direct WhatsApp (v12.1)
 const WHATSAPP_NUMBER = '6281321615334';
 const GOOGLE_CLIENT_ID = '281180371848-b8q4n9if4es3dq7ot4tigpoautle8kfo.apps.googleusercontent.com';
 
@@ -49,6 +49,10 @@ const PAYMENTS = ['Bank Transfer (BCA / Mandiri)','QRIS (All Banks & E-Wallets)'
 const esc = s => String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const formatRp = n => 'Rp ' + (Number.isFinite(Number(n)) ? Math.round(Number(n)) : 0).toLocaleString('id-ID');
 const loadJson = (k, fb) => { try { return JSON.parse(localStorage.getItem(k)||'null') ?? fb; } catch { return fb; } };
+
+function openOfficialWhatsApp(msg) {
+  window.location.href = `https://api.whatsapp.com/send?phone=${WHATSAPP_NUMBER}&text=${encodeURIComponent(msg)}`;
+}
 
 localStorage.removeItem('bf_club');
 const savedPromo = (localStorage.getItem('bf_promo')||'').trim().toUpperCase();
@@ -159,8 +163,8 @@ function updateBagBadge() {
   if (el) el.textContent = state.bag.reduce((s,i) => s + i.qty, 0);
 }
 
-function buildWhatsAppUrl(o) {
-  const lines = [
+function buildOrderMessage(o) {
+  return [
     'Hello Baduy Forest Honey! I would like to confirm my order:','',
     `*Order ID:* ${o.id}`,
     o.memberNo ? `*Member Card:* ${o.memberNo}` : null,
@@ -173,8 +177,7 @@ function buildWhatsAppUrl(o) {
     `*Payment Method:* ${o.payment}`,
     `*Total:* *${formatRp(o.total)}*`,'',
     'Please share your official payment details to complete this order. Thank you!'
-  ].filter(Boolean);
-  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join('\n'))}`;
+  ].filter(Boolean).join('\n');
 }
 
 function switchTab(tab) {
@@ -344,7 +347,7 @@ function updateQty(idx, delta) {
   state.bag[idx].qty += delta;
   if (state.bag[idx].qty <= 0) state.bag.splice(idx, 1);
   saveState(); updateBagBadge(); renderBagModal();
-          }
+}
 
 function openBagModal() { renderBagModal(); document.getElementById('bag-modal')?.classList.remove('hidden'); }
 
@@ -400,7 +403,7 @@ function renderBagModal() {
         <div class="flex justify-between font-bold text-sm text-stone-900 pt-1 border-t border-stone-200"><span>Total</span><span>${formatRp(total)}</span></div>
       </div>
       <div class="rounded-xl bg-amber-50/70 border border-amber-200/80 p-2.5 text-[11px] text-stone-600 leading-relaxed">
-        <strong>Safe Payment & Privacy:</strong> No card or PIN details are entered here. Your order opens in official WhatsApp (<strong>0813-2161-5334</strong>) to confirm transfer/QRIS details.
+        <strong>Safe Payment & Privacy:</strong> No card or PIN details are entered here. Your order opens directly in official <strong>Baduy Forest Honey</strong> WhatsApp (<strong>0813-2161-5334</strong>).
       </div>
       <button onclick="placeOrder()" class="w-full py-3.5 rounded-full bg-forest text-white text-sm font-semibold shadow-md active:scale-95 transition">Place Order via WhatsApp • ${formatRp(total)}</button>
     </div>`;
@@ -431,11 +434,10 @@ function placeOrder() {
   };
   state.orders.unshift(order); state.bag = [];
   saveState(); updateBagBadge(); closeBagModal(); switchTab('account');
-  showToast(`Order ${order.id} created — opening WhatsApp...`);
-  window.open(buildWhatsAppUrl(order), '_blank');
+  showToast(`Opening Baduy Forest Honey WhatsApp for ${order.id}...`);
+  openOfficialWhatsApp(buildOrderMessage(order));
 }
 
-// Pure HTML/CSS/SVG Replica of Reference Membership Card (Zero external PNG needed)
 function renderMemberCardHtml() {
   if (!state.member) return '';
   const promo = getActivePromo();
@@ -467,8 +469,7 @@ function renderMemberCardHtml() {
           </div>
           <span class="px-2.5 py-0.5 rounded-full text-[9px] font-bold tracking-wider bg-black/40 border border-[#d4b26a]/45 shrink-0" style="color: #ebd089;">${tierLabel}</span>
         </div>
-
-        <div class="relative z-10 pt-2 border-t border-[#c9a456]/60 flex items-center justify-between">
+         <div class="relative z-10 pt-2 border-t border-[#c9a456]/60 flex items-center justify-between">
           <div>
             <div class="text-[8px] uppercase tracking-widest" style="color: rgba(226,196,130,0.7);">Membership No.</div>
             <div class="font-mono text-xs sm:text-sm font-bold tracking-widest drop-shadow" style="color: #ebd089;">${esc(state.member.cardNo)}</div>
@@ -480,7 +481,7 @@ function renderMemberCardHtml() {
         </div>
       </div>
     </div>`;
-  }
+}
 
 function joinApiaryClub() {
   const fn = (document.getElementById('join-fname')?.value||'').trim();
@@ -500,7 +501,7 @@ function handleRecyclePhotos(input) {
   state.recycle.files = files; state.recycle.photos = files.map(f => URL.createObjectURL(f)); renderClub();
 }
 
-async function claimRecycleReward() {
+function claimRecycleReward() {
   const pts = getRecyclePoints();
   if (pts < 100) return showToast(`Need ${100 - pts} more points (100 pts required)`);
   if (!state.recycle.files.length) return showToast('Please upload a photo of your clean empty bottles first');
@@ -511,16 +512,25 @@ async function claimRecycleReward() {
     r.g280 ? `• 280g Glass Jar: ${r.g280} pcs (${r.g280*5} pts)` : null,
     r.pet ? `• PET Plastic Bottle: ${r.pet} pcs (${r.pet*5} pts)` : null
   ].filter(Boolean).join('\n');
-  const msg = ['Hello Baduy Forest Honey! I would like to claim my Bottle Recycling Reward:','',`*Member Name:* ${getFullName()}`,state.member?`*Membership Card:* ${state.member.cardNo}`:null,state.profile.phone?`*WhatsApp:* ${state.profile.phone}`:null,`*Total Points:* ${pts} pts`,`*Chosen Free Reward:* 1× ${r.reward}`,'','*Empty Containers Returned:*',breakdown,'','Photo proof of the clean empty containers is attached!'].filter(Boolean).join('\n');
-  if (navigator.canShare && navigator.canShare({files: r.files})) { try { await navigator.share({files:r.files,title:'Baduy Forest Bottle Recycling Proof',text:msg}); return; } catch {} }
-  window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, '_blank');
-  showToast('Attach your bottle photo in WhatsApp and hit Send!');
+  const msg = [
+    'Hello Baduy Forest Honey! I would like to claim my Bottle Recycling Reward:','',
+    `*Member Name:* ${getFullName()}`,
+    state.member ? `*Membership Card:* ${state.member.cardNo}` : null,
+    state.profile.phone ? `*WhatsApp:* ${state.profile.phone}` : null,
+    `*Total Points:* ${pts} pts`,
+    `*Chosen Free Reward:* 1× ${r.reward}`,'',
+    '*Empty Containers Returned:*',
+    breakdown,'',
+    'I will attach the photo of my clean empty containers right below!'
+  ].filter(Boolean).join('\n');
+  showToast('Opening Baduy Forest Honey WhatsApp — attach your photo in chat!');
+  openOfficialWhatsApp(msg);
 }
 
 function renderClub() {
   const el = document.getElementById('club-tiers'); if (!el) return;
   const promo = getActivePromo(), pts = getRecyclePoints(), pct = Math.min(100, pts);
-  const memberSection = state.member ? `${renderMemberCardHtml()}<button onclick="window.open('https://wa.me/${WHATSAPP_NUMBER}?text='+encodeURIComponent('Hello Baduy Forest Honey! Confirming my Apiary Club Membership:\\nName: ${getFullName()}\\nCard No: ${state.member.cardNo}'),'_blank')" class="w-full py-2.5 rounded-xl bg-white border border-stone-200 text-xs font-semibold text-forest shadow-sm">Share Membership Card to WhatsApp →</button>` : `
+  const memberSection = state.member ? `${renderMemberCardHtml()}<button onclick="openOfficialWhatsApp('Hello Baduy Forest Honey! Confirming my Apiary Club Membership:\\nName: ${getFullName()}\\nCard No: ${state.member.cardNo}')" class="w-full py-2.5 rounded-xl bg-white border border-stone-200 text-xs font-semibold text-forest shadow-sm">Share Membership Card to Baduy Forest Honey WhatsApp →</button>` : `
     <div class="bg-white rounded-2xl border-2 border-forest/25 p-4 space-y-3 shadow-sm">
       <div><span class="text-[10px] font-bold uppercase tracking-widest text-forest">FREE DIGITAL MEMBERSHIP</span><h3 class="font-serif text-xl font-semibold text-stone-900 mt-0.5">Become an Apiary Club Member</h3><p class="text-xs text-stone-500 mt-1">Get your personal membership card number and unlock <strong>10% OFF (BADUYFH10)</strong> immediately.</p></div>
       <div class="grid grid-cols-2 gap-2"><input id="join-fname" type="text" value="${esc(state.profile.firstName)}" placeholder="First Name *" class="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs" /><input id="join-lname" type="text" value="${esc(state.profile.lastName)}" placeholder="Last Name" class="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs" /></div>
@@ -546,7 +556,7 @@ function renderClub() {
       </div>
       ${state.recycle.photos.length ? `<div class="flex gap-2 overflow-x-auto py-1">${state.recycle.photos.map(src => `<img src="${src}" class="w-14 h-14 rounded-xl object-cover border border-stone-200 shrink-0" />`).join('')}</div>` : ''}
       <button onclick="claimRecycleReward()" class="w-full py-3 rounded-xl ${pts>=100?'bg-forest text-white shadow-sm':'bg-stone-200 text-stone-500'} text-xs font-semibold transition">${pts>=100?`Claim Free ${state.recycle.reward} via WhatsApp →`:`Add ${100-pts} More Points to Unlock Free 140g Jar`}</button>
-      <p class="text-[10px] text-stone-400 leading-relaxed">Containers must be rinsed clean, dry & uncracked. Handover via Bandung drop-off or GoSend swap with your next order.</p>
+      <p class="text-[10px] text-stone-400 leading-relaxed">Containers must be rinsed clean, dry & uncracked. Attach your bottle photo inside Baduy Forest Honey WhatsApp after tapping Claim.</p>
     </div>`;
 
   const tiersHtml = CLUB_TIERS.map(t => {
@@ -600,7 +610,8 @@ function sendOtwDispatch() {
   if (localOrder) { localOrder.status = 'otw'; if (resi) localOrder.resi = resi; saveState(); renderAccount(); }
   const trackUrl = `${window.location.origin}${window.location.pathname}?order=${encodeURIComponent(oid)}&status=otw${resi?`&resi=${encodeURIComponent(resi)}`:''}`;
   const msg = [`Hello! Your *Baduy Forest Honey* order (*${oid}*) is now *OTW (On The Way)* 🚚🍯`,'',resi?`*Tracking / Resi:* ${resi}`:null,`*Tap to update your app status:* ${trackUrl}`,'','Thank you for supporting wild Baduy forest harvesters!'].filter(Boolean).join('\n');
-  closeDetailModal(); window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+  closeDetailModal();
+  window.location.href = `https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`;
 }
 
 function handleUrlTracking() {
@@ -636,14 +647,14 @@ function renderAccount() {
         <span class="text-xs font-semibold text-amber-950">★ ${state.member?`View Membership Card (${state.member.cardNo})`:'Become a Member • Get Digital Card & 10% OFF'}</span><span class="text-xs font-bold text-amber-900">→</span>
       </div>
     </div>`;
-
-  const menuCard = `
+                                   
+const menuCard = `
     <div class="bg-white rounded-2xl border border-stone-200 divide-y divide-stone-100 shadow-sm overflow-hidden">
       <button onclick="openEditProfileModal()" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-stone-50"><div><div class="text-xs font-semibold text-stone-900">Personal Info, Photo & Saved Address</div><div class="text-[11px] text-stone-400 line-clamp-1">${p.address?esc(p.address):'Update name, profile photo, +62 phone & address'}</div></div><span class="text-stone-400 text-sm">›</span></button>
       <button onclick="switchTab('club')" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-stone-50"><div><div class="text-xs font-semibold text-stone-900">Apiary Club Card, Promos & Bottle Recycling</div><div class="text-[11px] text-stone-400">${promo?`Active: ${promo.code} (${promo.discount}% OFF)`:'Claim 100-pt free 140g jar or enter promo code'}</div></div><span class="text-stone-400 text-sm">›</span></button>
       <button onclick="openInfoModal('Terms of Service','<p><strong>1. Authentic Harvest:</strong> All Baduy Forest Honey is raw, unheated, and wild-harvested from Banten, West Java.</p><p><strong>2. Orders & Payment:</strong> Orders are confirmed via official WhatsApp (0813-2161-5334) prior to dispatch.</p><p><strong>3. Recycling Rewards:</strong> 100 points from clean empty Baduy containers redeems 1× 140g Red or Black Honey.</p>')" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-stone-50"><div class="text-xs font-semibold text-stone-900">Terms of Service</div><span class="text-stone-400 text-sm">›</span></button>
       <button onclick="openInfoModal('Privacy Policy & Account Safety','<p><strong>Account Protection:</strong> Linking your Google account and +62 WhatsApp number keeps your membership and orders verified.</p><p><strong>Safe Payments:</strong> We never ask for card numbers, PINs, or OTPs inside this app.</p>')" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-stone-50"><div class="text-xs font-semibold text-stone-900">Privacy Policy & Account Safety</div><span class="text-stone-400 text-sm">›</span></button>
-      <button onclick="window.open('https://wa.me/${WHATSAPP_NUMBER}?text='+encodeURIComponent('Hello Baduy Forest Honey! I need help with my account or order.'),'_blank')" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-stone-50"><div class="text-xs font-semibold text-stone-900">Help & Reports (WhatsApp)</div><span class="text-stone-400 text-sm">›</span></button>
+      <button onclick="openOfficialWhatsApp('Hello Baduy Forest Honey! I need help with my account or order.')" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-stone-50"><div class="text-xs font-semibold text-stone-900">Help & Reports (Baduy Forest Honey WhatsApp)</div><span class="text-stone-400 text-sm">›</span></button>
     </div>`;
 
   const orders = state.orders.length ? state.orders.map(o => {
@@ -654,11 +665,11 @@ function renderAccount() {
       ${o.resi?`<p class="text-[11px] font-mono font-semibold text-forest">📦 Resi / Track: ${esc(o.resi)}</p>`:''}
       ${o.promoCode?`<span class="inline-block px-2 py-0.5 rounded bg-emerald-100 text-forest text-[10px] font-bold">Code: ${esc(o.promoCode)}</span>`:''}
       ${o.address?`<p class="text-[11px] text-stone-500">📍 ${esc(o.recipientName)} — ${esc(o.address)}</p>`:''}
-      <div class="flex justify-between pt-1 text-[11px]"><span class="text-stone-400">${esc(o.courier)} • ${esc(o.payment)}</span>${isOtw&&o.resi&&o.resi.startsWith('http')?`<button onclick="window.open('${esc(o.resi)}','_blank')" class="text-forest font-semibold">Live Map Track →</button>`:`<button onclick="window.open('https://wa.me/${WHATSAPP_NUMBER}?text='+encodeURIComponent('Hello Baduy Forest Honey! Could you share the OTW / Resi status for my order ${esc(o.id)}?'),'_blank')" class="text-forest font-semibold">${isOtw?'Track on WhatsApp →':'Ask OTW Status →'}</button>`}</div>
+      <div class="flex justify-between pt-1 text-[11px]"><span class="text-stone-400">${esc(o.courier)} • ${esc(o.payment)}</span>${isOtw&&o.resi&&o.resi.startsWith('http')?`<button onclick="window.open('${esc(o.resi)}','_blank')" class="text-forest font-semibold">Live Map Track →</button>`:`<button onclick="openOfficialWhatsApp('Hello Baduy Forest Honey! Could you share the OTW / Resi status for my order ${esc(o.id)}?')" class="text-forest font-semibold">${isOtw?'Track on WhatsApp →':'Ask OTW Status →'}</button>`}</div>
     </div>`;
   }).join('') : '<p class="text-xs text-stone-400 py-4 text-center">No orders placed yet.</p>';
 
-  el.innerHTML = `${profileHeader}${state.member?renderMemberCardHtml():''}${menuCard}<div class="bg-white rounded-2xl border border-stone-200 p-4 space-y-3 shadow-sm"><div class="text-[11px] font-bold uppercase text-stone-700">Recent Activities & Orders</div>${orders}</div><div class="text-center space-y-1 pt-1"><p class="text-[11px] text-stone-400">Baduy Forest Honey • App Version 2.3</p><button onclick="openSellerOtwModal()" class="text-[10px] text-stone-400 underline">Seller OTW Dispatch</button></div>`;
+  el.innerHTML = `${profileHeader}${state.member?renderMemberCardHtml():''}${menuCard}<div class="bg-white rounded-2xl border border-stone-200 p-4 space-y-3 shadow-sm"><div class="text-[11px] font-bold uppercase text-stone-700">Recent Activities & Orders</div>${orders}</div><div class="text-center space-y-1 pt-1"><p class="text-[11px] text-stone-400">Baduy Forest Honey • App Version 2.4</p><button onclick="openSellerOtwModal()" class="text-[10px] text-stone-400 underline">Seller OTW Dispatch</button></div>`;
   if (!p.googleVerified) renderGoogleButton();
 }
 
