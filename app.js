@@ -1,4 +1,4 @@
-// Baduy Forest Honey — Bilingual (EN/ID), Eye-Comfort Dark Mode, Lab & Halal Verified, Auto-Tier & Cloud Sync (v14.0)
+// Baduy Forest Honey — Bilingual (EN/ID), Eye-Comfort Dark Mode, Lab & Halal Verified, Auto-Tier & Cloud Sync (v14.1)
 const WHATSAPP_NUMBER = '6281321615334';
 const GOOGLE_CLIENT_ID = '281180371848-b8q4n9if4es3dq7ot4tigpoautle8kfo.apps.googleusercontent.com';
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyTlsLBclfoD4OxAqa9_WS78mvDr9QH8hEt0hcPkGfz1EMw6JWblfe8V9MOiI0xnucU/exec';
@@ -23,6 +23,12 @@ const I18N = {
     navHampers: 'Hampers',
     navClub: 'Club',
     navAccount: 'Account',
+    accountHeading: 'Account',
+    clubSub: 'Instant storewide discounts & bottle refill rewards.',
+    hampersSub: 'Hand-packed raw Baduy forest honey gift sets for every occasion.',
+    shopBannerTitle: 'Save up to 20% + Free Delivery',
+    shopBannerSub: 'Tap to activate your member tier',
+    shopBannerBtn: 'Join →',
     searchPlaceholder: 'Search red, black, 280g, glass...',
     filterAll: 'All',
     filterBlack: 'Black',
@@ -139,6 +145,12 @@ const I18N = {
     navHampers: 'Hampers',
     navClub: 'Klub',
     navAccount: 'Akun',
+    accountHeading: 'Akun',
+    clubSub: 'Diskon langsung semua produk & hadiah isi ulang botol.',
+    hampersSub: 'Paket hadiah madu hutan Baduy asli untuk setiap momen spesial.',
+    shopBannerTitle: 'Hemat hingga 20% + Gratis Ongkir',
+    shopBannerSub: 'Ketuk untuk aktifkan tier member Anda',
+    shopBannerBtn: 'Gabung →',
     searchPlaceholder: 'Cari madu merah, hitam, 280g, kaca...',
     filterAll: 'Semua',
     filterBlack: 'Hitam',
@@ -278,7 +290,7 @@ const HAMPERS = [
   {id:'h-imperial',name:'The Legacy Edition',nameId:'The Legacy Edition Hampers',badge:"Limited Collector's Series",price:3199000,images:['h-imperial.jpg','h-imperial-1.jpg'],desc:'2× Premium Smoked Glassware cups & saucers, 2× Rare Wild Halal Honey 280g, 2× Artisan Butter Cookies, glass server & dipper.',descId:'2× Cangkir & lepek kaca smoked premium, 2× Madu Liar Halal 280g, 2× Kue Kering Artisan, jar saji kaca & dipper.'}
 ];
 
-const CLUB_TIERS = [
+ const CLUB_TIERS = [
   {id:'rimba',tier:'TIER 1 • MEMBER WELCOME',name:'Rimba Starter',discount:10,freeShipping:false,minSpend:0,desc:'10% off all honey & hampers unlocked when you join Apiary Club.',descId:'Diskon 10% semua madu & hampers saat bergabung menjadi member Apiary Club.'},
   {id:'guardian',tier:'TIER 2 • RP 500K SPEND OR CODE',name:'Forest Guardian',discount:15,freeShipping:true,popular:true,minSpend:500000,desc:'15% off storewide + Free Delivery on all couriers (auto-unlocks at Rp 500.000 spend).',descId:'Diskon 15% semua produk + Gratis Ongkir semua kurir (otomatis terbuka di total belanja Rp 500.000).'},
   {id:'royal',tier:'TIER 3 • RP 1.5M SPEND OR VIP',name:'Royal Patron',discount:20,freeShipping:true,minSpend:1500000,desc:'20% off everything, free delivery & priority harvest reservations (auto-unlocks at Rp 1.500.000 spend).',descId:'Diskon 20% semua produk, gratis ongkir & prioritas panen (otomatis terbuka di total belanja Rp 1.500.000).'}
@@ -351,9 +363,8 @@ function saveState() {
   state.member ? localStorage.setItem('bf_member', JSON.stringify(state.member)) : localStorage.removeItem('bf_member');
   localStorage.setItem('bf_orders', JSON.stringify(state.orders));
   localStorage.setItem('bf_recycle_history', JSON.stringify(state.recycleHistory));
-                                                      }
+}
 
-// --- Eye-Comfort Dark & Light Theme Engine ---
 function injectThemeStyles() {
   if (document.getElementById('bf-theme-css')) return;
   const style = document.createElement('style');
@@ -391,25 +402,19 @@ function injectThemeStyles() {
     html[data-theme="dark"] .text-stone-400 {
       color: #93A098 !important;
     }
-    html[data-theme="dark"] .border-stone-200,
-    html[data-theme="dark"] .border-stone-200\\/80,
-    html[data-theme="dark"] .border-stone-200\\/70,
-    html[data-theme="dark"] .border-stone-300,
-    html[data-theme="dark"] .border-stone-100,
+    html[data-theme="dark"] [class*="border-stone-"],
     html[data-theme="dark"] .divide-stone-100 > :not([hidden]) ~ :not([hidden]) {
       border-color: #2A3831 !important;
     }
     html[data-theme="dark"] .text-forest {
       color: #7ED4A2 !important;
     }
-    html[data-theme="dark"] .bg-emerald-50,
-    html[data-theme="dark"] .bg-emerald-50\\/50,
+    html[data-theme="dark"] [class*="bg-emerald-50"],
     html[data-theme="dark"] .bg-emerald-100 {
       background-color: #1D382B !important;
     }
-    html[data-theme="dark"] .bg-amber-50\\/70,
-    html[data-theme="dark"] .bg-amber-100,
-    html[data-theme="dark"] .bg-amber-100\\/80 {
+    html[data-theme="dark"] [class*="bg-amber-50"],
+    html[data-theme="dark"] [class*="bg-amber-100"] {
       background-color: #2E2718 !important;
       border-color: #4D3F22 !important;
     }
@@ -467,7 +472,6 @@ function setLanguage(lang) {
 function renderHeaderControls() {
   const header = document.querySelector('header');
   if (!header) return;
-  const inner = header.firstElementChild || header;
   const bagBtn = document.getElementById('bag-count')?.closest('button');
   if (!bagBtn) return;
 
@@ -475,15 +479,15 @@ function renderHeaderControls() {
   if (!ctrlWrap) {
     ctrlWrap = document.createElement('div');
     ctrlWrap.id = 'bf-header-controls';
-    ctrlWrap.className = 'flex items-center gap-1.5 ml-auto mr-1.5 shrink-0';
+    ctrlWrap.className = 'flex items-center gap-1 ml-auto mr-1.5 shrink-0';
     bagBtn.parentNode.insertBefore(ctrlWrap, bagBtn);
   }
 
   const isDark = state.theme === 'dark';
   ctrlWrap.innerHTML = `
     <div class="flex items-center rounded-full border border-stone-200 bg-stone-50 p-0.5 text-[10px] font-bold">
-      <button type="button" onclick="setLanguage('en')" class="px-2 py-0.5 rounded-full transition ${state.lang==='en'?'bg-forest text-white':'text-stone-500'}">EN</button>
-      <button type="button" onclick="setLanguage('id')" class="px-2 py-0.5 rounded-full transition ${state.lang==='id'?'bg-forest text-white':'text-stone-500'}">ID</button>
+      <button type="button" onclick="setLanguage('en')" class="px-1.5 py-0.5 rounded-full transition ${state.lang==='en'?'bg-forest text-white':'text-stone-500'}">EN</button>
+      <button type="button" onclick="setLanguage('id')" class="px-1.5 py-0.5 rounded-full transition ${state.lang==='id'?'bg-forest text-white':'text-stone-500'}">ID</button>
     </div>
     <button type="button" onclick="toggleTheme()" aria-label="Toggle theme" title="${isDark?'Light Mode':'Dark Mode'}"
       class="w-7 h-7 rounded-full border border-stone-200 bg-stone-50 flex items-center justify-center text-xs shadow-xs active:scale-90 transition">
@@ -520,6 +524,11 @@ function updateStaticTranslations() {
 
   const bagBtn = document.getElementById('bag-count')?.closest('button');
   if (bagBtn) {
+    bagBtn.querySelectorAll('*').forEach(el => {
+      if (el.id !== 'bag-count' && el.children.length === 0 && /^(Bag|Tas)$/i.test(el.textContent.trim())) {
+        el.textContent = t('bag');
+      }
+    });
     for (const node of bagBtn.childNodes) {
       if (node.nodeType === Node.TEXT_NODE && node.textContent.trim()) {
         node.textContent = ` ${t('bag')} `;
@@ -527,9 +536,37 @@ function updateStaticTranslations() {
       }
     }
   }
+
+const shopView = document.getElementById('view-shop');
+  if (shopView) {
+    shopView.querySelectorAll('h2, h3, p, span, button').forEach(el => {
+      if (el.children.length > 0) return;
+      const txt = el.textContent.trim();
+      if (txt === 'Save up to 20% + Free Delivery' || txt === 'Hemat hingga 20% + Gratis Ongkir') el.textContent = t('shopBannerTitle');
+      if (txt === 'Tap to activate your member tier' || txt === 'Ketuk untuk aktifkan tier member Anda') el.textContent = t('shopBannerSub');
+      if (txt === 'Join →' || txt === 'Gabung →') el.textContent = t('shopBannerBtn');
+    });
+  }
+
+  const clubView = document.getElementById('view-club');
+  if (clubView) {
+    clubView.querySelectorAll('p').forEach(el => {
+      const txt = el.textContent.trim();
+      if (txt === 'Instant storewide discounts & bottle refill rewards.' || txt === 'Diskon langsung semua produk & hadiah isi ulang botol.') {
+        el.textContent = t('clubSub');
+      }
+    });
+  }
+
+  const accountView = document.getElementById('view-account');
+  if (accountView) {
+    const h1 = accountView.querySelector('h1, h2');
+    if (h1 && (h1.textContent.trim() === 'Account' || h1.textContent.trim() === 'Akun')) {
+      h1.textContent = t('accountHeading');
+    }
+  }
 }
 
-// --- Loyalty & Automatic Tier Upgrade Path ---
 function parseDiscountAmount(o) {
   if (typeof o.discountAmount === 'number' && !Number.isNaN(o.discountAmount)) return o.discountAmount;
   const m = String(o.discountText || '').match(/Rp\s*([\d.]+)/i);
@@ -594,7 +631,6 @@ function evaluateAutoTierUpgrade(notify = false) {
   return false;
 }
 
-// --- Google Sheets Cloud Sync Engine ---
 async function pushToCloud(payload) {
   if (!isCloudEnabled()) return false;
   try {
@@ -628,8 +664,9 @@ async function syncFromCloud({ manual = false, lookupKey = '' } = {}) {
   if (!isCloudEnabled()) {
     if (manual) showToast('Add your Google Apps Script URL in app.js first');
     return;
-  }
-  const cleanLookup = String(lookupKey || '').trim();
+}
+
+const cleanLookup = String(lookupKey || '').trim();
   let email = state.profile.email || '';
   let phone = state.profile.phone || '';
   let cardNo = state.member?.cardNo || '';
@@ -790,7 +827,7 @@ function removePromoCode(src='club') {
 function updateBagBadge() {
   const el = document.getElementById('bag-count');
   if (el) el.textContent = state.bag.reduce((s,i) => s + i.qty, 0);
-    }
+}
 
 function buildOrderMessage(o) {
   const isId = state.lang === 'id';
@@ -817,6 +854,7 @@ function switchTab(tab) {
     const on = b.dataset.tab === tab;
     b.classList.toggle('text-forest', on); b.classList.toggle('font-semibold', on); b.classList.toggle('text-stone-400', !on);
   });
+  updateStaticTranslations();
   if (tab === 'shop') renderShop();
   if (tab === 'hampers') renderHampers();
   if (tab === 'club') renderClub();
@@ -833,7 +871,7 @@ function openPurityHalalModal() {
         <div class="font-bold text-forest text-xs">🔬 Teruji Kemurnian Laboratorium</div>
         <p>Seluruh batch <strong>Madu Merah</strong> & <strong>Madu Hitam</strong> Baduy Forest Honey telah melalui pengujian parameter kemurnian laboratorium (kadar air, enzim diastase, serta bebas gula tambahan/sirup sintetis).</p>
       </div>
-      <div class="rounded-xl bg-amber-50/70 border border-amber-200/80 p-3 space-y-1.5">
+      <div class="rounded-xl bg-amber-50 border border-amber-200 p-3 space-y-1.5">
         <div class="font-bold text-amber-900 text-xs">☪ 100% Halal & Murni Alami</div>
         <p>Dipanen secara lestari langsung dari lebah hutan liar <em>Apis dorsata</em> di kawasan hutan adat Baduy, Banten, Jawa Barat. 100% nektar bunga hutan alami tanpa pengawet, tanpa perisa, dan tanpa zat non-halal.</p>
       </div>
@@ -843,7 +881,7 @@ function openPurityHalalModal() {
         <div class="font-bold text-forest text-xs">🔬 Laboratory-Tested Purity</div>
         <p>Every batch of Baduy Forest <strong>Red Honey</strong> and <strong>Black Honey</strong> is laboratory tested for authentic honey purity, moisture balance, and natural enzymatic integrity—guaranteed free from added sugar or syrup adulteration.</p>
       </div>
-      <div class="rounded-xl bg-amber-50/70 border border-amber-200/80 p-3 space-y-1.5">
+      <div class="rounded-xl bg-amber-50 border border-amber-200 p-3 space-y-1.5">
         <div class="font-bold text-amber-900 text-xs">☪ 100% Halal & Wild-Harvested</div>
         <p>Ethically harvested by traditional Baduy forest honey gatherers in Banten, West Java from wild <em>Apis dorsata</em> forest colonies. 100% pure raw forest nectar with zero additives, preservatives, or non-Halal ingredients.</p>
       </div>
@@ -863,7 +901,7 @@ function renderShop() {
     grid.parentNode.insertBefore(trustBanner, grid);
   }
   trustBanner.innerHTML = `
-    <div onclick="openPurityHalalModal()" class="bg-white rounded-2xl border border-stone-200/80 px-3.5 py-2.5 flex items-center justify-between gap-2 shadow-xs cursor-pointer active:scale-[0.99] transition">
+    <div onclick="openPurityHalalModal()" class="bg-white rounded-2xl border border-stone-200 px-3.5 py-2.5 flex items-center justify-between gap-2 shadow-xs cursor-pointer active:scale-[0.99] transition">
       <div class="flex items-center gap-2.5 min-w-0">
         <div class="w-8 h-8 rounded-full bg-emerald-50 text-forest flex items-center justify-center text-sm shrink-0">🔬</div>
         <div class="min-w-0">
@@ -878,7 +916,7 @@ function renderShop() {
   const q = state.search.trim().toLowerCase();
   const list = PRODUCTS.filter(p => (state.filter === 'all' || (state.filter === 'black' && p.flavor === 'Black') || (state.filter === 'red' && p.flavor === 'Red') || (state.filter === 'glass' && p.packaging === 'Glass')) && (!q || p.name.toLowerCase().includes(q) || p.nameId.toLowerCase().includes(q) || p.nectar.toLowerCase().includes(q) || p.weight.toLowerCase().includes(q)));
   grid.innerHTML = list.length ? list.map(p => `
-    <div class="bg-white rounded-2xl border border-stone-200/80 shadow-sm overflow-hidden flex flex-col justify-between">
+    <div class="bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden flex flex-col justify-between">
       <div onclick="openProductModal('${p.id}')" class="cursor-pointer">
         <div class="relative aspect-[4/5] w-full bg-stone-900 overflow-hidden">
           <img src="${p.image}" alt="${esc(pName(p))}" loading="lazy" class="w-full h-full object-cover object-top" />
@@ -927,7 +965,7 @@ function renderHampers() {
   const el = document.getElementById('hampers-list'); if (!el) return;
   const isIvory = state.customBox.style === 'ivory';
   el.innerHTML = HAMPERS.map(h => `
-    <div class="bg-white rounded-2xl border border-stone-200/80 shadow-sm overflow-hidden">
+    <div class="bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden">
       <div onclick="openHamperModal('${h.id}',0)" class="cursor-pointer">
         <div class="relative aspect-[4/3] w-full bg-stone-900 overflow-hidden">
           <img src="${h.images[0]}" alt="${esc(pName(h))}" loading="lazy" class="w-full h-full object-cover" />
@@ -961,7 +999,7 @@ function renderHampers() {
           </select>
         </div>
         <input type="text" maxlength="120" value="${esc(state.customBox.note)}" oninput="state.customBox.note=this.value" placeholder="${t('notePlaceholder')}" class="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs" />
-        <div class="rounded-xl bg-stone-50 border border-stone-200/80 p-3 text-[11px] text-stone-600 space-y-1 leading-relaxed">
+        <div class="rounded-xl bg-stone-50 border border-stone-200 p-3 text-[11px] text-stone-600 space-y-1 leading-relaxed">
           <div class="font-bold text-stone-800 uppercase tracking-wider text-[10px]">${t('customTermsTitle')}</div>
           <p>• ${t('customTerm1')}</p>
           <p>• ${t('customTerm2')}</p>
@@ -1005,7 +1043,7 @@ function renderHampers() {
       </select>
       <button type="button" onclick="sendCorporateQuote()" class="w-full py-3 rounded-xl bg-forest text-white text-xs font-semibold shadow-sm active:scale-95 transition">${t('corpQuoteBtn')}</button>
     </div>`;
-}
+                                                                                                                 }
 
 function addCustomBoxToBag() {
   const isIvory = state.customBox.style === 'ivory', note = state.customBox.note.trim();
@@ -1060,7 +1098,7 @@ function openHamperModal(id, idx=0) {
       </div>
     </div>`;
   document.getElementById('detail-modal').classList.remove('hidden');
-    }
+}
 
 function openInfoModal(title, htmlBody) {
   document.getElementById('detail-modal-body').innerHTML = `
@@ -1120,7 +1158,8 @@ function reorderOrder(idx) {
     });
   }
 
-  saveState();
+
+        saveState();
   updateBagBadge();
   if (addedCount > 0) {
     openBagModal();
@@ -1156,7 +1195,7 @@ function renderBagModal() {
   body.innerHTML = `
     <div class="space-y-2.5 max-h-40 overflow-y-auto pr-1">
       ${state.bag.map((item,idx) => `
-        <div class="flex items-center gap-3 bg-stone-50 p-2 rounded-xl border border-stone-200/70">
+        <div class="flex items-center gap-3 bg-stone-50 p-2 rounded-xl border border-stone-200">
           <img src="${item.image}" class="w-12 h-12 rounded-lg object-cover bg-stone-900 shrink-0" />
           <div class="flex-1 min-w-0"><h4 class="text-xs font-semibold text-stone-900 line-clamp-2">${esc(item.name)}</h4><p class="text-xs text-forest font-semibold">${formatRp(item.price)}</p></div>
           <div class="flex items-center gap-1.5">
@@ -1167,7 +1206,7 @@ function renderBagModal() {
         </div>`).join('')}
     </div>
     <div class="mt-3 pt-3 border-t border-stone-200 space-y-2.5">
-      <div class="bg-stone-50 rounded-xl p-3 border border-stone-200/80 space-y-2">
+      <div class="bg-stone-50 rounded-xl p-3 border border-stone-200 space-y-2">
         <div class="text-[11px] font-bold uppercase tracking-wider text-forest">${t('recipientHeader')}</div>
         <div class="grid grid-cols-2 gap-2">
           <input id="checkout-name" type="text" value="${esc(fullName)}" placeholder="${t('recipientNamePh')}" class="rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs" />
@@ -1190,7 +1229,7 @@ function renderBagModal() {
         <div class="flex justify-between text-stone-600"><span>${t('delivery')} (${courier.name})</span><span>${shipping===0?t('free'):formatRp(shipping)}</span></div>
         <div class="flex justify-between font-bold text-sm text-stone-900 pt-1 border-t border-stone-200"><span>${t('total')}</span><span>${formatRp(total)}</span></div>
       </div>
-      <div class="rounded-xl bg-amber-50/70 border border-amber-200/80 p-2.5 text-[11px] text-stone-600 leading-relaxed">
+      <div class="rounded-xl bg-amber-50 border border-amber-200 p-2.5 text-[11px] text-stone-600 leading-relaxed">
         <strong>Safe Payment & Privacy:</strong> ${t('safePayNote')}
       </div>
       <button onclick="placeOrder()" class="w-full py-3.5 rounded-full bg-forest text-white text-sm font-semibold shadow-md active:scale-95 transition">${t('placeOrderBtn')} • ${formatRp(total)}</button>
@@ -1243,7 +1282,7 @@ function placeOrder() {
 function shareMemberCard() {
   if (!state.member) return;
   openOfficialWhatsApp(`Hello Baduy Forest Honey! Confirming my Apiary Club Membership:\nName: ${getFullName()}\nCard No: ${state.member.cardNo}`);
-                       }
+}
 
 function renderMemberCardHtml() {
   if (!state.member) return '';
@@ -1289,7 +1328,7 @@ function renderMemberCardHtml() {
         </div>
       </div>
     </div>`;
-}
+            }
 
 function joinApiaryClub() {
   const fn = (document.getElementById('join-fname')?.value||'').trim();
@@ -1361,7 +1400,7 @@ function claimRecycleReward() {
   ].filter(Boolean).join('\n');
   showToast('Opening Baduy Forest Honey WhatsApp — attach your photo in chat!');
   openOfficialWhatsApp(msg);
-    }
+}
 
 function renderClub() {
   const el = document.getElementById('club-tiers'); if (!el) return;
@@ -1398,7 +1437,7 @@ function renderClub() {
       <div class="grid grid-cols-3 gap-1.5 text-center pt-1">
         ${CLUB_TIERS.map(ct => {
           const reached = loyalty.totalSpend >= ct.minSpend || promo?.tierId === ct.id;
-          return `<div class="p-2 rounded-xl border ${reached?'border-forest bg-emerald-50/60':'border-stone-200 bg-stone-50'}">
+          return `<div class="p-2 rounded-xl border ${reached?'border-forest bg-emerald-50':'border-stone-200 bg-stone-50'}">
             <div class="text-[10px] font-bold ${reached?'text-forest':'text-stone-500'}">${ct.discount}% OFF</div>
             <div class="text-[11px] font-semibold text-stone-900 truncate mt-0.5">${ct.name}</div>
             <div class="text-[9px] text-stone-400 mt-0.5">${ct.minSpend===0?'Member':formatRp(ct.minSpend)}</div>
@@ -1415,11 +1454,11 @@ function renderClub() {
       </div>
       <div class="w-full h-2.5 bg-stone-100 rounded-full overflow-hidden"><div class="h-full bg-forest transition-all duration-300" style="width:${pct}%"></div></div>
       <div class="space-y-2 text-xs">
-        ${[['g900','900g Glass Bottle (10 pts • 10 = 100 pts)'],['g460','460g Glass Bottle (7 pts • 15 = 105 pts)'],['g280','280g Glass Jar (5 pts • 20 = 100 pts)'],['pet','PET Plastic Bottle Any Size (5 pts • 20 = 100 pts)']].map(([k,l]) => `<div class="flex items-center justify-between bg-stone-50 px-3 py-2 rounded-xl border border-stone-200/70"><span class="text-stone-700 font-medium text-[11px] pr-2">${l}</span><div class="flex items-center gap-2 shrink-0"><button onclick="adjRecycle('${k}',-1)" class="w-6 h-6 rounded-full bg-white border text-xs font-bold">−</button><span class="w-5 text-center font-bold">${state.recycle[k]}</span><button onclick="adjRecycle('${k}',1)" class="w-6 h-6 rounded-full bg-forest text-white text-xs font-bold">+</button></div></div>`).join('')}
+        ${[['g900','900g Glass Bottle (10 pts • 10 = 100 pts)'],['g460','460g Glass Bottle (7 pts • 15 = 105 pts)'],['g280','280g Glass Jar (5 pts • 20 = 100 pts)'],['pet','PET Plastic Bottle Any Size (5 pts • 20 = 100 pts)']].map(([k,l]) => `<div class="flex items-center justify-between bg-stone-50 px-3 py-2 rounded-xl border border-stone-200"><span class="text-stone-700 font-medium text-[11px] pr-2">${l}</span><div class="flex items-center gap-2 shrink-0"><button onclick="adjRecycle('${k}',-1)" class="w-6 h-6 rounded-full bg-white border text-xs font-bold">−</button><span class="w-5 text-center font-bold">${state.recycle[k]}</span><button onclick="adjRecycle('${k}',1)" class="w-6 h-6 rounded-full bg-forest text-white text-xs font-bold">+</button></div></div>`).join('')}
       </div>
       <div class="grid grid-cols-2 gap-2">
         <div><label class="block text-[10px] font-bold uppercase text-stone-500 mb-1">${t('freeChoiceLabel')}</label><select onchange="state.recycle.reward=this.value" class="w-full rounded-xl border border-stone-200 bg-stone-50 px-2.5 py-2 text-xs"><option ${state.recycle.reward==='Red Honey 140g'?'selected':''}>Red Honey 140g</option><option ${state.recycle.reward==='Black Honey 140g'?'selected':''}>Black Honey 140g</option></select></div>
-        <div><label class="block text-[10px] font-bold uppercase text-stone-500 mb-1">${t('photoProofLabel')}</label><label class="w-full py-2 px-3 rounded-xl border border-dashed border-forest bg-emerald-50/50 text-forest text-xs font-semibold flex items-center justify-center cursor-pointer">📷 ${state.recycle.files.length?`${state.recycle.files.length} Photo(s)`:t('uploadPhoto')}<input type="file" accept="image/*" multiple onchange="handleRecyclePhotos(this)" class="hidden" /></label></div>
+        <div><label class="block text-[10px] font-bold uppercase text-stone-500 mb-1">${t('photoProofLabel')}</label><label class="w-full py-2 px-3 rounded-xl border border-dashed border-forest bg-emerald-50 text-forest text-xs font-semibold flex items-center justify-center cursor-pointer">📷 ${state.recycle.files.length?`${state.recycle.files.length} Photo(s)`:t('uploadPhoto')}<input type="file" accept="image/*" multiple onchange="handleRecyclePhotos(this)" class="hidden" /></label></div>
       </div>
       ${state.recycle.photos.length ? `<div class="flex gap-2 overflow-x-auto py-1">${state.recycle.photos.map(src => `<img src="${src}" class="w-14 h-14 rounded-xl object-cover border border-stone-200 shrink-0" />`).join('')}</div>` : ''}
       <button onclick="claimRecycleReward()" class="w-full py-3 rounded-xl ${pts>=100?'bg-forest text-white shadow-sm':'bg-stone-200 text-stone-500'} text-xs font-semibold transition">${pts>=100?`${t('claimBtnReady')} ${state.recycle.reward} via WhatsApp →`:`${100-pts} ${t('claimBtnWait')}`}</button>
@@ -1461,7 +1500,7 @@ function saveProfileEdits() {
   saveState(); closeDetailModal(); renderAccount();
   syncProfileToCloud();
   showToast('Profile & Membership Card saved & synced!');
-}
+    }
 
 function openRestoreAccountModal() {
   openInfoModal('Restore Account on This Device', `
@@ -1548,7 +1587,7 @@ function renderAccount() {
         <button onclick="openEditProfileModal()" class="px-3 py-1.5 rounded-full border border-stone-200 bg-stone-50 text-[11px] font-semibold text-stone-800 shrink-0">${t('editBtn')}</button>
       </div>
       ${!p.googleVerified ? `<div class="px-4 pb-3 pt-1 border-t border-stone-100 space-y-2"><div class="text-[10px] font-bold uppercase tracking-wider text-stone-400 text-center">${t('linkGoogleTitle')}</div><div id="google-btn-wrap" class="flex justify-center"><button onclick="if(window.google?.accounts?.id){renderGoogleButton();}else{showToast('Loading Google Sign-In...');}" class="w-full py-2 px-4 rounded-full border border-stone-300 bg-white flex items-center justify-center gap-2 text-xs font-semibold text-stone-800"><span class="font-bold text-blue-600">G</span> ${t('continueGoogle')}</button></div><button onclick="openRestoreAccountModal()" class="w-full text-center text-xs font-semibold text-forest pt-0.5">${t('restoreLink')}</button></div>` : `<div class="px-4 py-2 bg-stone-50 border-t border-stone-100 flex items-center justify-between text-[11px]"><button onclick="syncFromCloud({manual:true})" class="font-semibold text-forest">${t('syncNow')}</button><button onclick="signOutGoogle()" class="font-semibold text-stone-600">${t('signOut')}</button></div>`}
-      <div onclick="switchTab('club')" class="bg-amber-100/80 border-t border-amber-200/80 px-4 py-2.5 flex items-center justify-between cursor-pointer">
+      <div onclick="switchTab('club')" class="bg-amber-100 border-t border-amber-200 px-4 py-2.5 flex items-center justify-between cursor-pointer">
         <span class="text-xs font-semibold text-amber-950">★ ${state.member?`${t('viewCardBanner')} (${state.member.cardNo})`:t('joinBanner')}</span><span class="text-xs font-bold text-amber-900">→</span>
       </div>
     </div>`;
@@ -1566,23 +1605,24 @@ function renderAccount() {
 
   const activityStatsBar = `
     <div class="grid grid-cols-3 gap-2">
-      <div class="bg-stone-50 rounded-xl p-2.5 text-center border border-stone-200/70">
+      <div class="bg-stone-50 rounded-xl p-2.5 text-center border border-stone-200">
         <div class="text-[10px] font-bold uppercase text-stone-400">${t('statOrders')}</div>
         <div class="text-sm font-bold text-stone-900 mt-0.5">${loyalty.totalOrders}</div>
       </div>
-      <div class="bg-emerald-50/70 rounded-xl p-2.5 text-center border border-forest/20">
+      <div class="bg-emerald-50 rounded-xl p-2.5 text-center border border-forest/20">
         <div class="text-[10px] font-bold uppercase text-forest">${t('statSaved')}</div>
         <div class="text-xs font-bold text-forest mt-0.5">${formatRp(loyalty.totalSaved)}</div>
       </div>
-      <div class="bg-stone-50 rounded-xl p-2.5 text-center border border-stone-200/70">
+      <div class="bg-stone-50 rounded-xl p-2.5 text-center border border-stone-200">
         <div class="text-[10px] font-bold uppercase text-stone-400">${t('statSpend')}</div>
         <div class="text-xs font-bold text-stone-900 mt-0.5">${formatRp(loyalty.totalSpend)}</div>
       </div>
     </div>`;
+
   const ordersHtml = state.orders.map((o, idx) => {
     const isOtw = o.status === 'otw';
     const savedAmt = parseDiscountAmount(o);
-    return `<div class="bg-stone-50 rounded-xl p-3 border border-stone-200/70 space-y-1.5">
+    return `<div class="bg-stone-50 rounded-xl p-3 border border-stone-200 space-y-1.5">
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-1.5 flex-wrap">
           <span class="text-xs font-bold">${esc(o.id)}</span>
@@ -1600,7 +1640,7 @@ function renderAccount() {
         </div>` : ''}
       ${o.resi?`<p class="text-[11px] font-mono font-semibold text-forest">📦 Resi / Track: ${esc(o.resi)}</p>`:''}
       ${o.address?`<p class="text-[11px] text-stone-500">📍 ${esc(o.recipientName)} — ${esc(o.address)}</p>`:''}
-      <div class="flex items-center justify-between pt-1.5 border-t border-stone-200/60 text-[11px]">
+      <div class="flex items-center justify-between pt-1.5 border-t border-stone-200 text-[11px]">
         <span class="text-stone-400 truncate pr-2">${esc(o.courier)} • ${esc(o.payment)}</span>
         <div class="flex items-center gap-2.5 shrink-0">
           <button type="button" onclick="reorderOrder(${idx})" class="px-2.5 py-1 rounded-full bg-white border border-stone-200 text-stone-800 font-semibold">${t('reorderBtn')}</button>
@@ -1611,8 +1651,9 @@ function renderAccount() {
       </div>
     </div>`;
   }).join('');
+
   const recycleActivityHtml = state.recycleHistory.map(rh => `
-    <div class="bg-emerald-50/50 rounded-xl p-3 border border-forest/20 space-y-1">
+    <div class="bg-emerald-50 rounded-xl p-3 border border-forest/20 space-y-1">
       <div class="flex items-center justify-between">
         <span class="text-xs font-bold text-forest">♻️ ${t('recycleActivityTitle')}</span>
         <span class="text-[10px] text-stone-400">${esc(rh.date)}</span>
