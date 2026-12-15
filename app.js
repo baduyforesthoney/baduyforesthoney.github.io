@@ -1,6 +1,7 @@
-// Baduy Forest Honey — Storefront, Pure-Code Membership Card, Recycling & Direct WhatsApp (v12.1)
+// Baduy Forest Honey — Storefront, Pure-Code Card, Direct WhatsApp & Google Sheets Sync (v13.1)
 const WHATSAPP_NUMBER = '6281321615334';
 const GOOGLE_CLIENT_ID = '281180371848-b8q4n9if4es3dq7ot4tigpoautle8kfo.apps.googleusercontent.com';
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyTlsLBclfoD4OxAqa9_WS78mvDr9QH8hEt0hcPkGfz1EMw6JWblfe8V9MOiI0xnucU/exec';
 
 const PROMO_CODES = {
   BADUYFH10: { code: 'BADUYFH10', tierId: 'rimba', label: 'Rimba Starter', discount: 10, freeShipping: false },
@@ -49,6 +50,14 @@ const PAYMENTS = ['Bank Transfer (BCA / Mandiri)','QRIS (All Banks & E-Wallets)'
 const esc = s => String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const formatRp = n => 'Rp ' + (Number.isFinite(Number(n)) ? Math.round(Number(n)) : 0).toLocaleString('id-ID');
 const loadJson = (k, fb) => { try { return JSON.parse(localStorage.getItem(k)||'null') ?? fb; } catch { return fb; } };
+const isCloudEnabled = () => Boolean(APPS_SCRIPT_URL && /^https:\/\//i.test(APPS_SCRIPT_URL.trim()));
+
+function normalizePhone(p) {
+  let d = String(p || '').replace(/\D/g, '');
+  if (d.startsWith('0')) d = '62' + d.slice(1);
+  else if (d.startsWith('8')) d = '62' + d;
+  return d;
+}
 
 function openOfficialWhatsApp(msg) {
   window.location.href = `https://api.whatsapp.com/send?phone=${WHATSAPP_NUMBER}&text=${encodeURIComponent(msg)}`;
@@ -60,7 +69,7 @@ const legacyUser = loadJson('bf_user', null);
 const legacyShip = loadJson('bf_shipping', {});
 
 let state = {
-  tab:'shop', filter:'all', search:'',
+  tab:'shop', filter:'all', search:'', syncing: false, lastSyncedAt: localStorage.getItem('bf_last_sync') || '',
   bag: loadJson('bf_bag', []),
   promoCode: PROMO_CODES[savedPromo] ? savedPromo : null,
   profile: Object.assign({
@@ -88,6 +97,122 @@ function saveState() {
   localStorage.setItem('bf_orders', JSON.stringify(state.orders));
 }
 
+// --- Google Sheets Cloud Sync Engine ---
+async function pushToCloud(payload) {
+  if (!isCloudEnabled()) return false;
+  try {
+    const res = await fetch(APPS_SCRIPT_URL.trim(), {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (data?.ok) {
+      state.lastSyncedAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      localStorage.setItem('bf_last_sync', state.lastSyncedAt);
+      return true;
+    }
+  } catch (e) { console.warn('Cloud push error:', e); }
+  return false;
+}
+
+function syncProfileToCloud() {
+  if (!isCloudEnabled()) return;
+  if (!state.profile.email && !state.profile.phone && !state.member?.cardNo) return;
+  pushToCloud({
+    action: 'upsertMember',
+    profile: state.profile,
+    member: state.member,
+    promoCode: state.promoCode || ''
+  });
+}
+
+async function syncFromCloud({ manual = false, lookupKey = '' } = {}) {
+  if (!isCloudEnabled()) {
+    if (manual) showToast('Add your Google Apps Script URL in app.js first');
+    return;
+  }
+  const cleanLookup = String(lookupKey || '').trim();
+  let email = state.profile.email || '';
+  let phone = state.profile.phone || '';
+  let cardNo = state.member?.cardNo || '';
+
+  if (cleanLookup) {
+    if (cleanLookup.includes('@')) email = cleanLookup.toLowerCase();
+    else if (cleanLookup.toUpperCase().startsWith('BFH-')) cardNo = cleanLookup.toUpperCase();
+    else phone = cleanLookup;
+  }
+
+  if (!email && !phone && !cardNo) {
+    if (manual) showToast('Sign in with Google or enter WhatsApp / Card No. to sync');
+    return;
+  }
+
+  state.syncing = true;
+  if (state.tab === 'account') renderAccount();
+
+  try {
+    const qs = new URLSearchParams({ action: 'sync', email, phone: normalizePhone(phone), cardNo });
+    const res = await fetch(`${APPS_SCRIPT_URL.trim()}?${qs.toString()}`);
+    const data = await res.json();
+
+    if (data?.ok) {
+      let restoredSomething = false;
+
+      if (data.member) {
+        const m = data.member;
+        if (!state.profile.firstName && m.firstName) state.profile.firstName = m.firstName;
+        if (!state.profile.lastName && m.lastName) state.profile.lastName = m.lastName;
+        if (!state.profile.email && m.email) state.profile.email = m.email;
+        if (!state.profile.phone && m.phone) state.profile.phone = m.phone;
+        if (!state.profile.address && m.address) state.profile.address = m.address;
+        if (!state.profile.avatar && m.avatar) state.profile.avatar = m.avatar;
+        if (!state.member && m.cardNo) {
+          state.member = { cardNo: m.cardNo, joinedDate: m.joinedDate || 'Member' };
+        }
+        if (!state.promoCode && m.promoCode && PROMO_CODES[m.promoCode]) {
+          state.promoCode = m.promoCode;
+        }
+        restoredSomething = true;
+      }
+
+      if (Array.isArray(data.orders) && data.orders.length) {
+        const localMap = new Map(state.orders.map(o => [o.id, o]));
+        data.orders.forEach(co => {
+          const ex = localMap.get(co.id);
+          if (ex) {
+            if (co.status === 'otw' || co.resi) {
+              ex.status = co.status || ex.status;
+              if (co.resi) ex.resi = co.resi;
+            }
+          } else {
+            localMap.set(co.id, co);
+            restoredSomething = true;
+          }
+        });
+        state.orders = Array.from(localMap.values());
+      }
+
+      saveState();
+      syncProfileToCloud();
+      state.lastSyncedAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      localStorage.setItem('bf_last_sync', state.lastSyncedAt);
+
+      if (manual) {
+        showToast(restoredSomething || data.member ? 'Synced with Google Sheets!' : 'Account connected & backed up to Google Sheets');
+      }
+    } else if (manual) {
+      showToast('Could not reach Google Sheets. Check Web App deployment.');
+    }
+  } catch (err) {
+    if (manual) showToast('Sync failed — check internet or Apps Script URL');
+  } finally {
+    state.syncing = false;
+    if (state.tab === 'club') renderClub();
+    if (state.tab === 'account') renderAccount();
+  }
+}
+
 function loadGoogleScript() {
   if (document.getElementById('google-gis')) return;
   const s = document.createElement('script');
@@ -106,7 +231,9 @@ function handleGoogleCredential(res) {
     state.profile.email = p.email || state.profile.email;
     if (!state.profile.avatar && p.picture) state.profile.avatar = p.picture;
     state.profile.googleVerified = true;
-    saveState(); renderAccount(); showToast(`Signed in as ${getFullName()}`);
+    saveState(); renderAccount();
+    showToast(`Signed in as ${getFullName()} — syncing...`);
+    syncFromCloud({ manual: true });
   } catch { showToast('Google sign-in failed. Please try again.'); }
 }
 
@@ -133,9 +260,10 @@ function handleAvatarUpload(input) {
       const c = document.createElement('canvas'); c.width = 160; c.height = 160;
       const min = Math.min(img.width, img.height);
       c.getContext('2d').drawImage(img,(img.width-min)/2,(img.height-min)/2,min,min,0,0,160,160);
-      state.profile.avatar = c.toDataURL('image/jpeg',0.78); saveState();
+      state.profile.avatar = c.toDataURL('image/jpeg',0.78);
+      saveState(); syncProfileToCloud();
       const prev = document.getElementById('edit-avatar-preview'); if (prev) prev.src = state.profile.avatar;
-      showToast('Profile photo updated');
+      showToast('Profile photo updated & synced');
     };
     img.src = e.target.result;
   };
@@ -145,14 +273,14 @@ function handleAvatarUpload(input) {
 function applyPromoCode(raw, src='club') {
   const promo = PROMO_CODES[String(raw||'').trim().toUpperCase()];
   if (!promo) return showToast('Invalid or expired promo code');
-  state.promoCode = promo.code; saveState();
+  state.promoCode = promo.code; saveState(); syncProfileToCloud();
   if (src === 'bag') renderBagModal();
   if (state.tab === 'club') renderClub();
   showToast(`Code ${promo.code} applied (${promo.discount}% OFF)!`);
 }
 
 function removePromoCode(src='club') {
-  state.promoCode = null; saveState();
+  state.promoCode = null; saveState(); syncProfileToCloud();
   if (src === 'bag') renderBagModal();
   if (state.tab === 'club') renderClub();
   showToast('Promo code removed');
@@ -347,8 +475,7 @@ function updateQty(idx, delta) {
   state.bag[idx].qty += delta;
   if (state.bag[idx].qty <= 0) state.bag.splice(idx, 1);
   saveState(); updateBagBadge(); renderBagModal();
-}
-
+                                   }
 function openBagModal() { renderBagModal(); document.getElementById('bag-modal')?.classList.remove('hidden'); }
 
 function renderBagModal() {
@@ -403,7 +530,7 @@ function renderBagModal() {
         <div class="flex justify-between font-bold text-sm text-stone-900 pt-1 border-t border-stone-200"><span>Total</span><span>${formatRp(total)}</span></div>
       </div>
       <div class="rounded-xl bg-amber-50/70 border border-amber-200/80 p-2.5 text-[11px] text-stone-600 leading-relaxed">
-        <strong>Safe Payment & Privacy:</strong> No card or PIN details are entered here. Your order opens directly in official <strong>Baduy Forest Honey</strong> WhatsApp (<strong>0813-2161-5334</strong>).
+        <strong>Safe Payment & Privacy:</strong> No card or PIN details are entered here. Your order logs to your synced account and opens directly in official <strong>Baduy Forest Honey</strong> WhatsApp (<strong>0813-2161-5334</strong>).
       </div>
       <button onclick="placeOrder()" class="w-full py-3.5 rounded-full bg-forest text-white text-sm font-semibold shadow-md active:scale-95 transition">Place Order via WhatsApp • ${formatRp(total)}</button>
     </div>`;
@@ -415,6 +542,12 @@ function placeOrder() {
   const address = state.profile.address.trim();
   if (!recipientName) return showToast('Please enter recipient name');
   if (!address) return showToast('Please enter full delivery address');
+
+  if (!state.profile.firstName) {
+    const parts = recipientName.split(' ');
+    state.profile.firstName = parts[0];
+    state.profile.lastName = parts.slice(1).join(' ');
+  }
 
   const subtotal = state.bag.reduce((s,i) => s + i.price * i.qty, 0);
   const promo = getActivePromo();
@@ -434,8 +567,15 @@ function placeOrder() {
   };
   state.orders.unshift(order); state.bag = [];
   saveState(); updateBagBadge(); closeBagModal(); switchTab('account');
+  syncProfileToCloud();
+  pushToCloud({ action: 'logOrder', order });
   showToast(`Opening Baduy Forest Honey WhatsApp for ${order.id}...`);
   openOfficialWhatsApp(buildOrderMessage(order));
+}
+
+function shareMemberCard() {
+  if (!state.member) return;
+  openOfficialWhatsApp(`Hello Baduy Forest Honey! Confirming my Apiary Club Membership:\nName: ${getFullName()}\nCard No: ${state.member.cardNo}`);
 }
 
 function renderMemberCardHtml() {
@@ -469,7 +609,8 @@ function renderMemberCardHtml() {
           </div>
           <span class="px-2.5 py-0.5 rounded-full text-[9px] font-bold tracking-wider bg-black/40 border border-[#d4b26a]/45 shrink-0" style="color: #ebd089;">${tierLabel}</span>
         </div>
-         <div class="relative z-10 pt-2 border-t border-[#c9a456]/60 flex items-center justify-between">
+
+        <div class="relative z-10 pt-2 border-t border-[#c9a456]/60 flex items-center justify-between">
           <div>
             <div class="text-[8px] uppercase tracking-widest" style="color: rgba(226,196,130,0.7);">Membership No.</div>
             <div class="font-mono text-xs sm:text-sm font-bold tracking-widest drop-shadow" style="color: #ebd089;">${esc(state.member.cardNo)}</div>
@@ -491,7 +632,8 @@ function joinApiaryClub() {
   state.profile.firstName = fn; state.profile.lastName = ln; state.profile.phone = ph;
   if (!state.member) state.member = {cardNo: generateMemberNo(), joinedDate: new Date().toLocaleDateString('en-GB',{month:'short',year:'numeric'})};
   if (!state.promoCode) state.promoCode = 'BADUYFH10';
-  saveState(); renderClub(); showToast(`Welcome ${fn}! Membership Card & 10% code unlocked.`);
+  saveState(); syncProfileToCloud(); renderClub();
+  showToast(`Welcome ${fn}! Membership Card & 10% code unlocked.`);
 }
 
 const getRecyclePoints = () => (state.recycle.g900*10) + (state.recycle.g460*7) + (state.recycle.g280*5) + (state.recycle.pet*5);
@@ -512,6 +654,19 @@ function claimRecycleReward() {
     r.g280 ? `• 280g Glass Jar: ${r.g280} pcs (${r.g280*5} pts)` : null,
     r.pet ? `• PET Plastic Bottle: ${r.pet} pcs (${r.pet*5} pts)` : null
   ].filter(Boolean).join('\n');
+
+  pushToCloud({
+    action: 'logRecycle',
+    claim: {
+      memberName: getFullName(),
+      cardNo: state.member?.cardNo || '',
+      phone: state.profile.phone || '',
+      email: state.profile.email || '',
+      g900: r.g900, g460: r.g460, g280: r.g280, pet: r.pet,
+      points: pts, reward: r.reward
+    }
+  });
+
   const msg = [
     'Hello Baduy Forest Honey! I would like to claim my Bottle Recycling Reward:','',
     `*Member Name:* ${getFullName()}`,
@@ -525,12 +680,12 @@ function claimRecycleReward() {
   ].filter(Boolean).join('\n');
   showToast('Opening Baduy Forest Honey WhatsApp — attach your photo in chat!');
   openOfficialWhatsApp(msg);
-}
+  }
 
 function renderClub() {
   const el = document.getElementById('club-tiers'); if (!el) return;
   const promo = getActivePromo(), pts = getRecyclePoints(), pct = Math.min(100, pts);
-  const memberSection = state.member ? `${renderMemberCardHtml()}<button onclick="openOfficialWhatsApp('Hello Baduy Forest Honey! Confirming my Apiary Club Membership:\\nName: ${getFullName()}\\nCard No: ${state.member.cardNo}')" class="w-full py-2.5 rounded-xl bg-white border border-stone-200 text-xs font-semibold text-forest shadow-sm">Share Membership Card to Baduy Forest Honey WhatsApp →</button>` : `
+  const memberSection = state.member ? `${renderMemberCardHtml()}<button onclick="shareMemberCard()" class="w-full py-2.5 rounded-xl bg-white border border-stone-200 text-xs font-semibold text-forest shadow-sm">Share Membership Card to Baduy Forest Honey WhatsApp →</button>` : `
     <div class="bg-white rounded-2xl border-2 border-forest/25 p-4 space-y-3 shadow-sm">
       <div><span class="text-[10px] font-bold uppercase tracking-widest text-forest">FREE DIGITAL MEMBERSHIP</span><h3 class="font-serif text-xl font-semibold text-stone-900 mt-0.5">Become an Apiary Club Member</h3><p class="text-xs text-stone-500 mt-1">Get your personal membership card number and unlock <strong>10% OFF (BADUYFH10)</strong> immediately.</p></div>
       <div class="grid grid-cols-2 gap-2"><input id="join-fname" type="text" value="${esc(state.profile.firstName)}" placeholder="First Name *" class="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs" /><input id="join-lname" type="text" value="${esc(state.profile.lastName)}" placeholder="Last Name" class="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs" /></div>
@@ -580,7 +735,7 @@ function openEditProfileModal() {
     </div>
     <div><label class="block text-[10px] font-bold uppercase text-stone-500 mb-1">WhatsApp Contact Number *</label><input id="prof-phone" type="tel" value="${esc(p.phone)}" placeholder="+62 812 3456 7890" class="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs" /></div>
     <div><label class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Default Delivery Address</label><textarea id="prof-addr" rows="2" class="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs resize-none">${esc(p.address)}</textarea></div>
-    <button onclick="saveProfileEdits()" class="w-full py-3 rounded-xl bg-forest text-white text-xs font-semibold">Save Profile & Update Card</button>`);
+    <button onclick="saveProfileEdits()" class="w-full py-3 rounded-xl bg-forest text-white text-xs font-semibold">Save Profile & Sync Across Devices</button>`);
 }
 
 function saveProfileEdits() {
@@ -590,16 +745,32 @@ function saveProfileEdits() {
   state.profile.lastName = (document.getElementById('prof-lname')?.value||'').trim();
   state.profile.phone = (document.getElementById('prof-phone')?.value||'').trim();
   state.profile.address = (document.getElementById('prof-addr')?.value||'').trim();
-  saveState(); closeDetailModal(); renderAccount(); showToast('Profile & Membership Card updated!');
+  saveState(); closeDetailModal(); renderAccount();
+  syncProfileToCloud();
+  showToast('Profile & Membership Card saved & synced!');
+}
+
+function openRestoreAccountModal() {
+  openInfoModal('Restore Account on This Device', `
+    <p>Already joined Apiary Club or placed an order on another phone or laptop? Enter your <strong>WhatsApp Number</strong>, <strong>Email</strong>, or <strong>Membership Card No. (BFH-...)</strong> to restore your profile, card, and orders from Google Sheets.</p>
+    <div><label class="block text-[10px] font-bold uppercase text-stone-500 mb-1">WhatsApp, Email, or Card Number *</label><input id="restore-lookup-input" type="text" placeholder="e.g. +628123456789 or BFH-4742-2057" class="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2.5 text-xs" /></div>
+    <button onclick="runManualRestore()" class="w-full py-3 rounded-xl bg-forest text-white text-xs font-semibold">Restore My Card & Orders →</button>`);
+}
+
+function runManualRestore() {
+  const val = (document.getElementById('restore-lookup-input')?.value || '').trim();
+  if (!val) return showToast('Enter your WhatsApp number, email, or card number');
+  closeDetailModal();
+  syncFromCloud({ manual: true, lookupKey: val });
 }
 
 function openSellerOtwModal() {
   const defaultOrder = state.orders[0]?.id || 'BF-';
   openInfoModal('Seller OTW Dispatch Generator', `
-    <p>Enter the customer's <strong>Order ID</strong> and <strong>Nomor Resi / GoSend Link</strong> to send a 1-tap OTW update on WhatsApp.</p>
+    <p>Enter the customer's <strong>Order ID</strong> and <strong>Nomor Resi / GoSend Link</strong> to update Google Sheets and send a 1-tap OTW update on WhatsApp.</p>
     <div><label class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Order ID *</label><input id="otw-order-id" type="text" value="${esc(defaultOrder)}" class="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs uppercase font-mono" /></div>
     <div><label class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Nomor Resi or Live GoSend URL</label><input id="otw-resi" type="text" placeholder="e.g. JP1234567890" class="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs" /></div>
-    <button onclick="sendOtwDispatch()" class="w-full py-3 rounded-xl bg-forest text-white text-xs font-semibold">Create OTW Link & Open WhatsApp →</button>`);
+    <button onclick="sendOtwDispatch()" class="w-full py-3 rounded-xl bg-forest text-white text-xs font-semibold">Update Sheet & Send OTW on WhatsApp →</button>`);
 }
 
 function sendOtwDispatch() {
@@ -608,6 +779,7 @@ function sendOtwDispatch() {
   if (!oid || oid === 'BF-') return showToast('Please enter a valid Order ID');
   const localOrder = state.orders.find(o => o.id === oid);
   if (localOrder) { localOrder.status = 'otw'; if (resi) localOrder.resi = resi; saveState(); renderAccount(); }
+  pushToCloud({ action: 'updateOrderStatus', orderId: oid, status: 'otw', resi });
   const trackUrl = `${window.location.origin}${window.location.pathname}?order=${encodeURIComponent(oid)}&status=otw${resi?`&resi=${encodeURIComponent(resi)}`:''}`;
   const msg = [`Hello! Your *Baduy Forest Honey* order (*${oid}*) is now *OTW (On The Way)* 🚚🍯`,'',resi?`*Tracking / Resi:* ${resi}`:null,`*Tap to update your app status:* ${trackUrl}`,'','Thank you for supporting wild Baduy forest harvesters!'].filter(Boolean).join('\n');
   closeDetailModal();
@@ -627,6 +799,13 @@ function handleUrlTracking() {
 function renderAccount() {
   const el = document.getElementById('account-content'); if (!el) return;
   const promo = getActivePromo(), p = state.profile, fullName = getFullName();
+  const cloudReady = isCloudEnabled();
+  const syncStatusBadge = !cloudReady
+    ? `<span class="px-2 py-0.5 rounded-full bg-stone-100 text-stone-500 text-[10px] font-semibold">Local Mode</span>`
+    : state.syncing
+      ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">↻ Syncing...</span>`
+      : `<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-forest border border-forest/20 text-[10px] font-semibold">☁ Cloud Synced${state.lastSyncedAt ? ` • ${esc(state.lastSyncedAt)}` : ''}</span>`;
+
   const profileHeader = `
     <div class="bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-sm">
       <div class="p-4 flex items-start gap-3.5">
@@ -634,26 +813,28 @@ function renderAccount() {
         <div class="flex-1 min-w-0">
           <h3 class="font-serif text-lg font-semibold text-stone-900 leading-snug break-words">${esc(fullName)}</h3>
           ${p.email?`<p class="text-xs text-stone-500 truncate mt-0.5">${esc(p.email)}</p>`:''}
-          ${p.phone?`<p class="text-xs text-stone-600 font-medium mt-0.5">📱 ${esc(p.phone)}</p>`:`<p class="text-[11px] text-amber-700 mt-0.5">Add WhatsApp number for account safety</p>`}
+          ${p.phone?`<p class="text-xs text-stone-600 font-medium mt-0.5">📱 ${esc(p.phone)}</p>`:`<p class="text-[11px] text-amber-700 mt-0.5">Add WhatsApp number for cross-device sync</p>`}
           <div class="flex flex-wrap items-center gap-1.5 mt-2">
             ${p.googleVerified?`<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-forest text-[10px] font-bold">✓ Google Verified</span>`:''}
             ${state.member?`<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-bold">Card: ${esc(state.member.cardNo)}</span>`:''}
+            ${syncStatusBadge}
           </div>
         </div>
         <button onclick="openEditProfileModal()" class="px-3 py-1.5 rounded-full border border-stone-200 bg-stone-50 text-[11px] font-semibold text-stone-800 shrink-0">Edit</button>
       </div>
-      ${!p.googleVerified ? `<div class="px-4 pb-3 pt-1 border-t border-stone-100 space-y-2"><div class="text-[10px] font-bold uppercase tracking-wider text-stone-400 text-center">Link Google Account (Phone & Laptop Sign-In)</div><div id="google-btn-wrap" class="flex justify-center"><button onclick="if(window.google?.accounts?.id){renderGoogleButton();}else{showToast('Loading Google Sign-In...');}" class="w-full py-2 px-4 rounded-full border border-stone-300 bg-white flex items-center justify-center gap-2 text-xs font-semibold text-stone-800"><span class="font-bold text-blue-600">G</span> Continue with Google</button></div></div>` : `<div class="px-4 py-2 bg-stone-50 border-t border-stone-100 flex items-center justify-between text-[11px]"><span class="text-stone-500">Signed in with Google</span><button onclick="signOutGoogle()" class="font-semibold text-stone-600">Sign Out</button></div>`}
+      ${!p.googleVerified ? `<div class="px-4 pb-3 pt-1 border-t border-stone-100 space-y-2"><div class="text-[10px] font-bold uppercase tracking-wider text-stone-400 text-center">Link Google Account (Automatic Phone & Laptop Sync)</div><div id="google-btn-wrap" class="flex justify-center"><button onclick="if(window.google?.accounts?.id){renderGoogleButton();}else{showToast('Loading Google Sign-In...');}" class="w-full py-2 px-4 rounded-full border border-stone-300 bg-white flex items-center justify-center gap-2 text-xs font-semibold text-stone-800"><span class="font-bold text-blue-600">G</span> Continue with Google</button></div><button onclick="openRestoreAccountModal()" class="w-full text-center text-xs font-semibold text-forest pt-0.5">Or restore using WhatsApp / Card No. →</button></div>` : `<div class="px-4 py-2 bg-stone-50 border-t border-stone-100 flex items-center justify-between text-[11px]"><button onclick="syncFromCloud({manual:true})" class="font-semibold text-forest">↻ Sync Now</button><button onclick="signOutGoogle()" class="font-semibold text-stone-600">Sign Out</button></div>`}
       <div onclick="switchTab('club')" class="bg-amber-100/80 border-t border-amber-200/80 px-4 py-2.5 flex items-center justify-between cursor-pointer">
         <span class="text-xs font-semibold text-amber-950">★ ${state.member?`View Membership Card (${state.member.cardNo})`:'Become a Member • Get Digital Card & 10% OFF'}</span><span class="text-xs font-bold text-amber-900">→</span>
       </div>
     </div>`;
-                                   
-const menuCard = `
+
+  const menuCard = `
     <div class="bg-white rounded-2xl border border-stone-200 divide-y divide-stone-100 shadow-sm overflow-hidden">
       <button onclick="openEditProfileModal()" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-stone-50"><div><div class="text-xs font-semibold text-stone-900">Personal Info, Photo & Saved Address</div><div class="text-[11px] text-stone-400 line-clamp-1">${p.address?esc(p.address):'Update name, profile photo, +62 phone & address'}</div></div><span class="text-stone-400 text-sm">›</span></button>
+      <button onclick="openRestoreAccountModal()" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-stone-50"><div><div class="text-xs font-semibold text-stone-900">Sync / Restore Account Across Devices</div><div class="text-[11px] text-stone-400">Pull your card & orders using Google, WhatsApp, or Card No.</div></div><span class="text-stone-400 text-sm">›</span></button>
       <button onclick="switchTab('club')" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-stone-50"><div><div class="text-xs font-semibold text-stone-900">Apiary Club Card, Promos & Bottle Recycling</div><div class="text-[11px] text-stone-400">${promo?`Active: ${promo.code} (${promo.discount}% OFF)`:'Claim 100-pt free 140g jar or enter promo code'}</div></div><span class="text-stone-400 text-sm">›</span></button>
       <button onclick="openInfoModal('Terms of Service','<p><strong>1. Authentic Harvest:</strong> All Baduy Forest Honey is raw, unheated, and wild-harvested from Banten, West Java.</p><p><strong>2. Orders & Payment:</strong> Orders are confirmed via official WhatsApp (0813-2161-5334) prior to dispatch.</p><p><strong>3. Recycling Rewards:</strong> 100 points from clean empty Baduy containers redeems 1× 140g Red or Black Honey.</p>')" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-stone-50"><div class="text-xs font-semibold text-stone-900">Terms of Service</div><span class="text-stone-400 text-sm">›</span></button>
-      <button onclick="openInfoModal('Privacy Policy & Account Safety','<p><strong>Account Protection:</strong> Linking your Google account and +62 WhatsApp number keeps your membership and orders verified.</p><p><strong>Safe Payments:</strong> We never ask for card numbers, PINs, or OTPs inside this app.</p>')" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-stone-50"><div class="text-xs font-semibold text-stone-900">Privacy Policy & Account Safety</div><span class="text-stone-400 text-sm">›</span></button>
+      <button onclick="openInfoModal('Privacy Policy & Account Safety','<p><strong>Account Protection:</strong> Linking your Google account and +62 WhatsApp number keeps your membership and orders verified across devices.</p><p><strong>Safe Payments:</strong> We never ask for card numbers, PINs, or OTPs inside this app.</p>')" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-stone-50"><div class="text-xs font-semibold text-stone-900">Privacy Policy & Account Safety</div><span class="text-stone-400 text-sm">›</span></button>
       <button onclick="openOfficialWhatsApp('Hello Baduy Forest Honey! I need help with my account or order.')" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-stone-50"><div class="text-xs font-semibold text-stone-900">Help & Reports (Baduy Forest Honey WhatsApp)</div><span class="text-stone-400 text-sm">›</span></button>
     </div>`;
 
@@ -669,7 +850,7 @@ const menuCard = `
     </div>`;
   }).join('') : '<p class="text-xs text-stone-400 py-4 text-center">No orders placed yet.</p>';
 
-  el.innerHTML = `${profileHeader}${state.member?renderMemberCardHtml():''}${menuCard}<div class="bg-white rounded-2xl border border-stone-200 p-4 space-y-3 shadow-sm"><div class="text-[11px] font-bold uppercase text-stone-700">Recent Activities & Orders</div>${orders}</div><div class="text-center space-y-1 pt-1"><p class="text-[11px] text-stone-400">Baduy Forest Honey • App Version 2.4</p><button onclick="openSellerOtwModal()" class="text-[10px] text-stone-400 underline">Seller OTW Dispatch</button></div>`;
+  el.innerHTML = `${profileHeader}${state.member?renderMemberCardHtml():''}${menuCard}<div class="bg-white rounded-2xl border border-stone-200 p-4 space-y-3 shadow-sm"><div class="flex items-center justify-between"><div class="text-[11px] font-bold uppercase text-stone-700">Recent Activities & Orders</div>${cloudReady?`<button onclick="syncFromCloud({manual:true})" class="text-[10px] font-semibold text-forest">↻ Refresh Status</button>`:''}</div>${orders}</div><div class="text-center space-y-1 pt-1"><p class="text-[11px] text-stone-400">Baduy Forest Honey • App Version 2.5</p><button onclick="openSellerOtwModal()" class="text-[10px] text-stone-400 underline">Seller OTW Dispatch</button></div>`;
   if (!p.googleVerified) renderGoogleButton();
 }
 
@@ -691,6 +872,9 @@ function initApp() {
     renderShop();
   }));
   updateBagBadge(); renderShop(); handleUrlTracking();
+  if (isCloudEnabled() && (state.profile.email || state.profile.phone || state.member?.cardNo)) {
+    syncFromCloud({ manual: false });
+  }
 }
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initApp);
