@@ -1,571 +1,301 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0c1813" />
+  <meta name="theme-color" content="#1E4330" />
+  <meta name="description" content="Baduy Forest Honey — Raw, lab-tested, 100% Halal wild forest honey and curated gift hampers from Banten, West Java." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Baduy Forest Honey</title>
+  <meta name="apple-mobile-web-app-title" content="Baduy Forest" />
 
-  <!-- CHECK: If your repo uses a separate CSS file (e.g. style.css), link it here -->
-  <!-- <link rel="stylesheet" href="style.css?v=14.1" /> -->
+  <title>Baduy Forest Honey — Raw Wild Forest Honey</title>
 
-  <!-- Tailwind Play CDN v3 (zero build step on GitHub Pages; note Tailwind officially recommends CLI/PostCSS for production) -->
+  <link rel="icon" type="image/png" href="logo.png" />
+  <link rel="apple-touch-icon" href="logo.png" />
+  <link rel="manifest" href="manifest.json" />
+
+  <!-- Apply saved theme & language before first paint to prevent white flash -->
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('bf_theme') === 'dark' ? 'dark' : 'light';
+        document.documentElement.dataset.theme = t;
+        document.documentElement.lang = localStorage.getItem('bf_lang') === 'id' ? 'id' : 'en';
+      } catch (e) {}
+    })();
+  </script>
+
+  <!-- Fonts: Cormorant Garamond (editorial serif) + Plus Jakarta Sans (clean UI) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS v3 Play CDN + Custom Brand Config -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
       theme: {
         extend: {
           colors: {
-            forest: {
-              DEFAULT: '#1c3f2c',
-              dark: '#0c1813',
-              card: '#13241d',
-              accent: '#38b27c'
-            },
-            honey: '#c9a24b'
+            forest: '#1E4330'
           },
           fontFamily: {
-            serif: ['Georgia', 'Cambria', 'Times New Roman', 'serif'],
-            sans: ['system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif']
+            serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif']
           }
         }
       }
     };
   </script>
 
-  <!-- Google Identity Services (required for Google Sign-In in app.js) -->
-  <script src="https://accounts.google.com/gsi/client" async defer></script>
-
   <style>
-    :root {
-      --bf-bg: #0c1813;
-      --bf-surface: #13241d;
-      --bf-surface-2: #172d24;
-      --bf-line: rgba(164, 210, 184, 0.14);
-      --bf-text: #eef4f0;
-      --bf-muted: #9eb3a7;
-      --bf-accent: #38b27c;
-      --bf-accent-soft: rgba(56, 178, 124, 0.16);
-      --bf-nav-bg: rgba(12, 24, 19, 0.94);
+    /* Utility helpers used by app.js v14.1 */
+    .shadow-xs {
+      box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+    }
+    .backdrop-blur-xs {
+      backdrop-filter: blur(2px);
+      -webkit-backdrop-filter: blur(2px);
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .filter-pill.bg-forest {
+      border-color: transparent !important;
     }
 
-    html[data-theme="light"],
-    html.bf-v15-light,
-    body.bf-v15-light {
-      --bf-bg: #f3f6f4;
-      --bf-surface: #ffffff;
-      --bf-surface-2: #edf2ef;
-      --bf-line: rgba(20, 52, 38, 0.12);
-      --bf-text: #15251e;
-      --bf-muted: #566a60;
-      --bf-accent: #1d7f55;
-      --bf-accent-soft: rgba(29, 127, 85, 0.11);
-      --bf-nav-bg: rgba(255, 255, 255, 0.95);
+    /* Smooth bottom-safe spacing */
+    .pb-safe {
+      padding-bottom: env(safe-area-inset-bottom, 0px);
     }
 
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
+    /* Pre-paint Eye-Comfort Dark Mode (matches & reinforces app.js v14.1) */
+    html[data-theme="dark"],
+    html[data-theme="dark"] body {
+      background-color: #111714 !important;
+      color: #F2EFE9 !important;
+      color-scheme: dark;
     }
-
-    html,
-    body {
-      margin: 0;
-      padding: 0;
-      background: var(--bf-bg);
-      color: var(--bf-text);
-      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-      min-height: 100vh;
+    html[data-theme="dark"] header,
+    html[data-theme="dark"] nav {
+      background-color: rgba(20, 28, 24, 0.94) !important;
+      border-color: #29362F !important;
     }
-
-    .hidden {
-      display: none !important;
+    html[data-theme="dark"] .bg-white {
+      background-color: #18211D !important;
     }
-
-    /* App Shell */
-    .app-shell {
-      max-width: 520px;
-      margin: 0 auto;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      background: var(--bf-bg);
+    html[data-theme="dark"] .bg-stone-50 {
+      background-color: #202B26 !important;
     }
-
-    /* Sticky Top Header (EN | ID moved into Account -> Settings) */
-    .app-header {
-      position: sticky;
-      top: 0;
-      z-index: 40;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 12px 16px;
-      background: var(--bf-nav-bg);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--bf-line);
+    html[data-theme="dark"] .bg-stone-100,
+    html[data-theme="dark"] .bg-stone-200 {
+      background-color: #26332D !important;
     }
-
-    .brand-group {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-      text-decoration: none;
-      color: var(--bf-text);
+    html[data-theme="dark"] .text-stone-900,
+    html[data-theme="dark"] .text-stone-800 {
+      color: #F2EFE9 !important;
     }
-
-    .brand-logo-wrap {
-      width: 38px;
-      height: 38px;
-      border-radius: 50%;
-      overflow: hidden;
-      flex-shrink: 0;
-      border: 1.5px solid rgba(201, 162, 75, 0.65);
-      background: #13241d;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+    html[data-theme="dark"] .text-stone-700,
+    html[data-theme="dark"] .text-stone-600 {
+      color: #CBD2CD !important;
     }
-
-    .brand-logo {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
+    html[data-theme="dark"] .text-stone-500,
+    html[data-theme="dark"] .text-stone-400 {
+      color: #93A098 !important;
     }
-
-    .brand-title {
-      font-family: Georgia, Cambria, 'Times New Roman', serif;
-      font-size: 20px;
-      font-weight: 700;
-      letter-spacing: 0.2px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+    html[data-theme="dark"] [class*="border-stone-"],
+    html[data-theme="dark"] .divide-stone-100 > :not([hidden]) ~ :not([hidden]) {
+      border-color: #2A3831 !important;
     }
-
-    .header-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-shrink: 0;
+    html[data-theme="dark"] .text-forest {
+      color: #7ED4A2 !important;
     }
-
-    .icon-btn {
-      width: 38px;
-      height: 38px;
-      border-radius: 999px;
-      border: 1px solid var(--bf-line);
-      background: var(--bf-surface);
-      color: var(--bf-text);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      transition: background 0.15s ease;
+    html[data-theme="dark"] .border-forest {
+      border-color: #3D7A5A !important;
     }
-
-    .icon-btn:hover {
-      background: var(--bf-surface-2);
+    html[data-theme="dark"] [class*="bg-forest/"] {
+      background-color: rgba(45, 92, 67, 0.35) !important;
     }
-
-    .bag-btn {
-      height: 38px;
-      padding: 0 13px;
-      border-radius: 999px;
-      border: 1px solid var(--bf-line);
-      background: var(--bf-surface);
-      color: var(--bf-text);
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      font-size: 13.5px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background 0.15s ease;
+    html[data-theme="dark"] [class*="bg-emerald-50"],
+    html[data-theme="dark"] .bg-emerald-50,
+    html[data-theme="dark"] .bg-emerald-100 {
+      background-color: #1D382B !important;
     }
-
-    .bag-btn:hover {
-      background: var(--bf-surface-2);
+    html[data-theme="dark"] [class*="bg-amber-50"],
+    html[data-theme="dark"] [class*="bg-amber-100"] {
+      background-color: #2E2718 !important;
+      border-color: #4D3F22 !important;
     }
-
-    .bag-badge {
-      min-width: 20px;
-      height: 20px;
-      padding: 0 6px;
-      border-radius: 999px;
-      background: var(--bf-accent-soft);
-      color: var(--bf-accent);
-      font-size: 11.5px;
-      font-weight: 700;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
+    html[data-theme="dark"] .text-amber-950,
+    html[data-theme="dark"] .text-amber-900,
+    html[data-theme="dark"] .text-amber-800 {
+      color: #F3D58D !important;
     }
-
-    /* Main Content */
-    .app-main {
-      flex: 1;
-      padding: 16px 16px calc(88px + env(safe-area-inset-bottom));
+    html[data-theme="dark"] input,
+    html[data-theme="dark"] select,
+    html[data-theme="dark"] textarea {
+      background-color: #202B26 !important;
+      color: #F2EFE9 !important;
+      border-color: #32423A !important;
     }
-
-    .view-heading {
-      font-family: Georgia, Cambria, 'Times New Roman', serif;
-      font-size: 26px;
-      font-weight: 700;
-      margin: 2px 0 14px;
-      color: var(--bf-text);
+    html[data-theme="dark"] input::placeholder,
+    html[data-theme="dark"] textarea::placeholder {
+      color: #829088 !important;
     }
-
-    .search-input {
-      width: 100%;
-      padding: 11px 14px;
-      border-radius: 13px;
-      border: 1px solid var(--bf-line);
-      background: var(--bf-surface);
-      color: var(--bf-text);
-      font-size: 14px;
-      margin-bottom: 14px;
-      outline: none;
-    }
-
-    .search-input::placeholder {
-      color: var(--bf-muted);
-    }
-
-    .search-input:focus {
-      border-color: var(--bf-accent);
-    }
-
-    /* Fixed Bottom Navigation */
-    .bottom-nav {
-      position: fixed;
-      bottom: 0;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 100%;
-      max-width: 520px;
-      z-index: 40;
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      padding: 8px 6px calc(10px + env(safe-area-inset-bottom));
-      background: var(--bf-nav-bg);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border-top: 1px solid var(--bf-line);
-    }
-
-    .nav-btn {
-      background: transparent;
-      border: 0;
-      color: var(--bf-muted);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      padding: 4px 2px;
-      font-size: 11.5px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .nav-btn svg {
-      width: 22px;
-      height: 22px;
-      stroke: currentColor;
-      fill: none;
-      stroke-width: 1.8;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-    }
-
-    .nav-btn.active {
-      color: var(--bf-accent);
-    }
-
-    /* Modals */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      z-index: 60;
-      background: rgba(0, 0, 0, 0.62);
-      backdrop-filter: blur(4px);
-      -webkit-backdrop-filter: blur(4px);
-      display: flex;
-      align-items: flex-end;
-      justify-content: center;
-    }
-
-    @media (min-width: 560px) {
-      .modal-backdrop {
-        align-items: center;
-        padding: 16px;
-      }
-    }
-
-    .modal-sheet {
-      width: 100%;
-      max-width: 500px;
-      max-height: 88vh;
-      overflow-y: auto;
-      background: var(--bf-surface);
-      color: var(--bf-text);
-      border: 1px solid var(--bf-line);
-      border-radius: 22px 22px 0 0;
-      padding: 18px 16px calc(24px + env(safe-area-inset-bottom));
-    }
-
-    @media (min-width: 560px) {
-      .modal-sheet {
-        border-radius: 22px;
-      }
-    }
-
-    .modal-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 14px;
-    }
-
-    .modal-title {
-      margin: 0;
-      font-size: 17px;
-      font-weight: 700;
-    }
-
-    .modal-close {
-      width: 32px;
-      height: 32px;
-      border-radius: 50%;
-      border: 1px solid var(--bf-line);
-      background: var(--bf-surface-2);
-      color: var(--bf-text);
-      font-size: 18px;
-      line-height: 1;
-      cursor: pointer;
+    html[data-theme="dark"] .hover\:bg-stone-50:hover {
+      background-color: #212D27 !important;
     }
   </style>
 </head>
-<body>
-  <div class="app-shell">
-    <!-- Top Header -->
-    <header class="app-header">
-      <a href="#shop" class="brand-group" onclick="event.preventDefault(); window.switchTab('shop');">
-        <span class="brand-logo-wrap">
-          <!-- CHECK: Match your exact logo filename in GitHub -->
-          <img
-            src="logo.png"
-            alt="Baduy Forest Honey"
-            class="brand-logo"
-            onerror="this.style.display='none'; this.parentElement.textContent='🍯';"
-          />
-        </span>
-        <span class="brand-title">Baduy Forest</span>
-      </a>
+<body class="bg-[#F6F5F1] text-stone-900 font-sans antialiased min-h-screen">
 
-      <div class="header-actions">
-        <button
-          type="button"
-          id="theme-toggle-btn"
-          class="icon-btn"
-          aria-label="Toggle dark or light theme"
-          onclick="window.toggleBfTheme()"
-        >
-          <svg id="theme-icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#eab308" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="4"></circle>
-            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
-          </svg>
-          <svg id="theme-icon-moon" class="hidden" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-          </svg>
-        </button>
+  <div class="max-w-md mx-auto min-h-screen flex flex-col relative">
 
-        <button
-          type="button"
-          class="bag-btn"
-          aria-label="Open shopping bag"
-          onclick="window.openBagModal()"
-        >
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
-            <line x1="3" y1="6" x2="21" y2="6"></line>
-            <path d="M16 10a4 4 0 0 1-8 0"></path>
-          </svg>
-          <span>Bag</span>
-          <span id="bag-count" class="bag-badge">0</span>
-        </button>
-      </div>
+    <!-- Top Header (app.js injects EN/ID toggle & theme button right before Bag button) -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-stone-200 px-3 py-2.5 flex items-center gap-2">
+      <button type="button" onclick="switchTab('shop')" class="flex items-center gap-2 text-left min-w-0 shrink">
+        <img src="logo.png" alt="Baduy Forest Honey" class="w-9 h-9 rounded-full object-cover border border-stone-200 bg-stone-900 shrink-0" />
+        <span class="font-serif text-[17px] leading-[1.08] font-semibold tracking-tight text-stone-900">Baduy Forest</span>
+      </button>
+
+      <button type="button" onclick="openBagModal()"
+        class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-forest text-white text-xs font-semibold shadow-sm active:scale-95 transition shrink-0">
+        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 8h12l-1 12H7L6 8zm3 0a3 3 0 116 0" />
+        </svg>
+        <span>Bag</span>
+        <span id="bag-count" class="px-1.5 py-0.5 min-w-[18px] rounded-full bg-white/20 text-[10px] font-bold leading-none text-center">0</span>
+      </button>
     </header>
 
-    <!-- Main Views -->
-    <main class="app-main">
-      <!-- Shop View -->
-      <section id="view-shop" data-view="shop">
-        <h1 class="view-heading">Shop</h1>
-        <input
-          id="search-input"
-          type="search"
-          class="search-input"
-          placeholder="Search Red Honey, Black Honey, hampers..."
-        />
+    <!-- Main Scrollable Content -->
+    <main class="flex-1 px-3.5 pt-3.5 pb-24">
+
+      <!-- SHOP VIEW -->
+      <section id="view-shop" class="space-y-3.5">
+        <!-- Search -->
+        <div class="relative">
+          <svg class="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M10.5 18a7.5 7.5 0 110-15 7.5 7.5 0 010 15z" />
+          </svg>
+          <input id="search-input" type="search" placeholder="Search red, black, 280g, glass..."
+            class="w-full rounded-full border border-stone-200 bg-white pl-10 pr-4 py-2.5 text-xs text-stone-900 placeholder:text-stone-400 shadow-xs focus:outline-none focus:ring-2 focus:ring-forest/30" />
+        </div>
+
+        <!-- Apiary Club Banner -->
+        <div onclick="switchTab('club')" class="rounded-2xl bg-forest text-white p-4 flex items-center justify-between gap-3 shadow-sm cursor-pointer active:scale-[0.99] transition">
+          <div class="min-w-0">
+            <span class="text-[10px] font-bold uppercase tracking-widest text-emerald-200/80">Apiary Club</span>
+            <h2 class="font-serif text-[22px] leading-tight font-semibold mt-0.5">Save up to 20% + Free Delivery</h2>
+            <p class="text-[11px] text-emerald-100/80 mt-1">Tap to activate your member tier</p>
+          </div>
+          <button type="button" onclick="event.stopPropagation(); switchTab('club')"
+            class="px-3.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs font-semibold shrink-0 transition">Join →</button>
+        </div>
+
+        <!-- Category Filter Pills -->
+        <div class="flex gap-2 overflow-x-auto pb-0.5 no-scrollbar">
+          <button type="button" data-filter="all" class="filter-pill px-4 py-1.5 rounded-full text-xs font-semibold bg-forest text-white border border-stone-200 transition whitespace-nowrap">All</button>
+          <button type="button" data-filter="black" class="filter-pill px-4 py-1.5 rounded-full text-xs font-semibold bg-white text-stone-700 border border-stone-200 transition whitespace-nowrap">Black</button>
+          <button type="button" data-filter="red" class="filter-pill px-4 py-1.5 rounded-full text-xs font-semibold bg-white text-stone-700 border border-stone-200 transition whitespace-nowrap">Red</button>
+          <button type="button" data-filter="glass" class="filter-pill px-4 py-1.5 rounded-full text-xs font-semibold bg-white text-stone-700 border border-stone-200 transition whitespace-nowrap">Glass</button>
+        </div>
+
+        <!-- Trust banner (#bf-trust-banner) is automatically inserted above this grid by app.js -->
         <div id="product-grid" class="grid grid-cols-2 gap-3"></div>
       </section>
 
-      <!-- Hampers View -->
-      <section id="view-hampers" data-view="hampers" class="hidden">
-        <h1 class="view-heading">Hampers</h1>
-        <div id="hampers-list" class="flex flex-col gap-3"></div>
+      <!-- HAMPERS VIEW -->
+      <section id="view-hampers" class="hidden space-y-4">
+        <div>
+          <h1 class="font-serif text-3xl font-semibold text-stone-900">Hampers</h1>
+          <p class="text-xs text-stone-500 mt-1">Hand-packed raw Baduy forest honey gift sets for every occasion.</p>
+        </div>
+        <div id="hampers-list" class="space-y-4"></div>
       </section>
 
-      <!-- Club View -->
-      <section id="view-club" data-view="club" class="hidden">
-        <h1 class="view-heading">Apiary Club</h1>
-        <div id="club-tiers" class="flex flex-col gap-3"></div>
+      <!-- CLUB VIEW -->
+      <section id="view-club" class="hidden space-y-4">
+        <div>
+          <h1 class="font-serif text-3xl font-semibold text-stone-900">Apiary Club</h1>
+          <p class="text-xs text-stone-500 mt-1">Instant storewide discounts &amp; bottle refill rewards.</p>
+        </div>
+        <div id="club-tiers" class="space-y-4"></div>
       </section>
 
-      <!-- Account View (v15 renders clean profile, card, Settings, & Gojek-style Activity here) -->
-      <section id="view-account" data-view="account" class="hidden">
-        <h1 class="view-heading">Account</h1>
-        <div id="account-content"></div>
+      <!-- ACCOUNT VIEW -->
+      <section id="view-account" class="hidden space-y-4">
+        <h1 class="font-serif text-3xl font-semibold text-stone-900">Account</h1>
+        <div id="account-content" class="space-y-4"></div>
       </section>
+
     </main>
 
-    <!-- Bottom Navigation -->
-    <nav class="bottom-nav" aria-label="Primary navigation">
-      <button type="button" class="nav-btn active" data-tab="shop" onclick="window.switchTab('shop')">
-        <svg viewBox="0 0 24 24">
-          <path d="M3 10.5L12 3l9 7.5"></path>
-          <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"></path>
-        </svg>
-        <span>Shop</span>
-      </button>
+    <!-- Bottom Navigation Bar -->
+    <nav class="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-stone-200 pb-safe">
+      <div class="max-w-md mx-auto grid grid-cols-4 px-2 py-2">
+        <button type="button" data-tab="shop" onclick="switchTab('shop')"
+          class="nav-btn flex flex-col items-center justify-center gap-0.5 py-1 text-forest font-semibold transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5.5v-6h-5v6H4a1 1 0 01-1-1v-9.5z" />
+          </svg>
+          <span class="text-[10px]">Shop</span>
+        </button>
 
-      <button type="button" class="nav-btn" data-tab="hampers" onclick="window.switchTab('hampers')">
-        <svg viewBox="0 0 24 24">
-          <rect x="3" y="8" width="18" height="4" rx="1"></rect>
-          <path d="M12 8v13"></path>
-          <path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"></path>
-          <path d="M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"></path>
-        </svg>
-        <span>Hampers</span>
-      </button>
+        <button type="button" data-tab="hampers" onclick="switchTab('hampers')"
+          class="nav-btn flex flex-col items-center justify-center gap-0.5 py-1 text-stone-400 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20 12v8a1 1 0 01-1 1H5a1 1 0 01-1-1v-8m17-4H3v4h18V8zm-9 0v13m0-13c-1.5 0-3.5-1.2-3.5-2.75S10 3 11.25 4.25C12 5 12 8 12 8zm0 0c1.5 0 3.5-1.2 3.5-2.75S14 3 12.75 4.25C12 5 12 8 12 8z" />
+          </svg>
+          <span class="text-[10px]">Hampers</span>
+        </button>
 
-      <button type="button" class="nav-btn" data-tab="club" onclick="window.switchTab('club')">
-        <svg viewBox="0 0 24 24">
-          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-        </svg>
-        <span>Club</span>
-      </button>
+        <button type="button" data-tab="club" onclick="switchTab('club')"
+          class="nav-btn flex flex-col items-center justify-center gap-0.5 py-1 text-stone-400 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l2.75 5.57 6.15.9-4.45 4.33 1.05 6.12L12 17.02l-5.5 2.9 1.05-6.12L3.1 9.47l6.15-.9L12 3z" />
+          </svg>
+          <span class="text-[10px]">Club</span>
+        </button>
 
-      <button type="button" class="nav-btn" data-tab="account" onclick="window.switchTab('account')">
-        <svg viewBox="0 0 24 24">
-          <circle cx="12" cy="8" r="4"></circle>
-          <path d="M4 20c1.8-3.6 5-5.5 8-5.5s6.2 1.9 8 5.5"></path>
-        </svg>
-        <span>Account</span>
-      </button>
+        <button type="button" data-tab="account" onclick="switchTab('account')"
+          class="nav-btn flex flex-col items-center justify-center gap-0.5 py-1 text-stone-400 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM4 20a8 8 0 0116 0" />
+          </svg>
+          <span class="text-[10px]">Account</span>
+        </button>
+      </div>
     </nav>
+
   </div>
 
-  <!-- Product / Item Detail Modal -->
-  <div id="detail-modal" class="modal-backdrop hidden" onclick="if (event.target === this) window.closeDetailModal();">
-    <div class="modal-sheet">
-      <div class="modal-head">
-        <h2 class="modal-title">Details</h2>
-        <button type="button" class="modal-close" aria-label="Close details" onclick="window.closeDetailModal()">×</button>
-      </div>
-      <div id="detail-modal-body"></div>
+  <!-- Product / Hamper / Info Detail Modal -->
+  <div id="detail-modal" onclick="if(event.target===this) closeDetailModal()"
+    class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center">
+    <div class="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+      <div id="detail-modal-body" class="p-4 overflow-y-auto pb-safe"></div>
     </div>
   </div>
 
-  <!-- Shopping Bag Modal (bf-v15-ui.js inserts dynamic shipping banner inside #bag-modal-body) -->
-  <div id="bag-modal" class="modal-backdrop hidden" onclick="if (event.target === this) window.closeBagModal();">
-    <div class="modal-sheet">
-      <div class="modal-head">
-        <h2 class="modal-title">Your Bag</h2>
-        <button type="button" class="modal-close" aria-label="Close bag" onclick="window.closeBagModal()">×</button>
+  <!-- Shopping Bag Modal -->
+  <div id="bag-modal" onclick="if(event.target===this) closeBagModal()"
+    class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center">
+    <div class="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="px-4 py-3 border-b border-stone-200 flex items-center justify-between shrink-0">
+        <h2 class="font-serif text-xl font-semibold text-stone-900">Your Bag</h2>
+        <button type="button" onclick="closeBagModal()" aria-label="Close bag"
+          class="w-8 h-8 rounded-full bg-stone-100 text-stone-700 flex items-center justify-center text-xs font-bold">✕</button>
       </div>
-      <div id="bag-modal-body"></div>
+      <div id="bag-modal-body" class="p-4 overflow-y-auto pb-safe"></div>
     </div>
   </div>
 
-  <!-- Fallback shell controls (used only if app.js does not override them) -->
-  <script>
-    (function () {
-      function syncThemeIcons() {
-        var isLight = document.documentElement.getAttribute('data-theme') === 'light' ||
-          document.documentElement.classList.contains('bf-v15-light');
-        var sun = document.getElementById('theme-icon-sun');
-        var moon = document.getElementById('theme-icon-moon');
-        if (sun) sun.classList.toggle('hidden', isLight);
-        if (moon) moon.classList.toggle('hidden', !isLight);
-        var meta = document.querySelector('meta[name="theme-color"]');
-        if (meta) meta.setAttribute('content', isLight ? '#f3f6f4' : '#0c1813');
-      }
-
-      window.toggleBfTheme = function () {
-        var isLight = document.documentElement.getAttribute('data-theme') === 'light' ||
-          document.documentElement.classList.contains('bf-v15-light');
-        var next = isLight ? 'dark' : 'light';
-        if (window.BF_V15 && window.BF_V15.state) {
-          window.BF_V15.state.theme = next;
-          window.BF_V15.saveState();
-          window.BF_V15.applyThemeClass();
-        } else {
-          document.documentElement.setAttribute('data-theme', next);
-          document.documentElement.classList.toggle('bf-v15-light', next === 'light');
-          document.body.classList.toggle('bf-v15-light', next === 'light');
-        }
-        syncThemeIcons();
-      };
-
-      window.switchTab = window.switchTab || function (tab) {
-        var views = ['shop', 'hampers', 'club', 'account'];
-        views.forEach(function (v) {
-          var sec = document.getElementById('view-' + v);
-          if (sec) sec.classList.toggle('hidden', v !== tab);
-        });
-        document.querySelectorAll('.nav-btn').forEach(function (btn) {
-          btn.classList.toggle('active', btn.getAttribute('data-tab') === tab);
-        });
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      };
-
-      window.openBagModal = window.openBagModal || function () {
-        var m = document.getElementById('bag-modal');
-        if (m) m.classList.remove('hidden');
-      };
-
-      window.closeBagModal = window.closeBagModal || function () {
-        var m = document.getElementById('bag-modal');
-        if (m) m.classList.add('hidden');
-      };
-
-      window.closeDetailModal = window.closeDetailModal || function () {
-        var m = document.getElementById('detail-modal');
-        if (m) m.classList.add('hidden');
-      };
-
-      var themeObs = new MutationObserver(syncThemeIcons);
-      themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
-      document.addEventListener('DOMContentLoaded', syncThemeIcons);
-    })();
-  </script>
-
-  <!-- CHECK: Match your exact existing app.js filename / version query -->
   <script src="app.js?v=14.1"></script>
-
-  <!-- v15 Upgrade Modules (must load AFTER app.js) -->
-  <script src="bf-v15-core.js?v=15"></script>
-  <script src="bf-v15-ui.js?v=15"></script>
-  <script src="bf-v15-features.js?v=15"></script>
 </body>
-  </html>
-            
+</html>
