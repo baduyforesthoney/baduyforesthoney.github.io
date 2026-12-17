@@ -1,25 +1,22 @@
 {
-  "id": "/baduy-forest-honey/",
   "name": "Baduy Forest Honey",
   "short_name": "Baduy Forest",
-  "description": "Official Store & Apiary Club — 100% Raw Wild Forest Honey dipanen tradisional oleh Suku Baduy Dalam.",
-  "start_url": "/baduy-forest-honey/",
-  "scope": "/baduy-forest-honey/",
+  "description": "Raw, lab-tested, 100% Halal wild forest honey and curated gift hampers from Banten, West Java.",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#F7F5F0",
-  "theme_color": "#2A4032",
-  "lang": "id",
-  "categories": ["shopping", "food", "health"],
+  "background_color": "#F6F5F1",
+  "theme_color": "#1E4330",
   "icons": [
     {
-      "src": "/baduy-forest-honey/baduyforesthoney%20logo.png",
-      "sizes": "512x512",
+      "src": "logo.png?v=15",
+      "sizes": "any",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/baduy-forest-honey/baduyforesthoney%20logo.png",
+      "src": "logo.png?v=15",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
