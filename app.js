@@ -1,9 +1,3 @@
-/* =========================================================
- * Baduy Forest Honey — v15 Upgrade (Part 1 of 3: Core)
- * File: bf-v15-core.js
- * ========================================================= */
-(function (global) {
-  'use strict';
 
   var CONFIG = {
     version: '15.0',
@@ -638,17 +632,7 @@
     buildWhatsAppUrl: buildWhatsAppUrl
   };
 })(window);
-/* END OF PART 1: bf-v15-core.js */
 
-/* =========================================================
- * Baduy Forest Honey — v15 Upgrade (Part 2 of 3: UI & CSS)
- * File: bf-v15-ui.js
- * ========================================================= */
-(function (global) {
-  'use strict';
-
-  var BF = global.BF_V15;
-  if (!BF) return;
 
   var uiState = {
     activityTab: 'ongoing',     // ongoing | history | draft
@@ -1295,18 +1279,6 @@ global.BF_V15_UI = {
     toggleSavings: function () { uiState.showSavingsDetail = !uiState.showSavingsDetail; renderAccount(); }
   };
 })(window);
-/* END OF PART 2: bf-v15-ui.js */
-
-/* =========================================================
- * Baduy Forest Honey — v15 Upgrade (Part 3 of 3: Features)
- * File: bf-v15-features.js
- * ========================================================= */
-(function (global) {
-  'use strict';
-
-  var BF = global.BF_V15;
-  var UI = global.BF_V15_UI;
-  if (!BF || !UI) return;
 
   /* ---------- Language & Theme Switch (Inside Settings) ---------- */
   function setLanguage(lang) {
@@ -1698,5 +1670,4 @@ global.BF_V15_UI = {
     init();
   }
 })(window);
-/* END OF PART 3: bf-v15-features.js */
 
