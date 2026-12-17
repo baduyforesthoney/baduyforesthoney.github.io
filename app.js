@@ -1,1698 +1,2887 @@
-// Baduy Forest Honey — Bilingual (EN/ID), Eye-Comfort Dark Mode, Lab & Halal Verified, Auto-Tier & Cloud Sync (v14.1)
-const WHATSAPP_NUMBER = '6281321615334';
-const GOOGLE_CLIENT_ID = '281180371848-b8q4n9if4es3dq7ot4tigpoautle8kfo.apps.googleusercontent.com';
-const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyTlsLBclfoD4OxAqa9_WS78mvDr9QH8hEt0hcPkGfz1EMw6JWblfe8V9MOiI0xnucU/exec';
 
-const PROMO_CODES = {
-  BADUYFH10: { code: 'BADUYFH10', tierId: 'rimba', label: 'Rimba Starter', discount: 10, freeShipping: false },
-  REDBLACK15: { code: 'REDBLACK15', tierId: 'guardian', label: 'Forest Guardian', discount: 15, freeShipping: true },
-  FORESTRED15: { code: 'FORESTRED15', tierId: 'guardian', label: 'Forest Guardian', discount: 15, freeShipping: true },
-  RUBFH20: { code: 'RUBFH20', tierId: 'royal', label: 'Royal Patron VIP', discount: 20, freeShipping: true }
+
+// ---------------- CONFIG (Update APPS_SCRIPT_URL if you made a New deployment) ----------------
+const CONFIG = {
+  APP_VERSION: '15.0',
+  STORE_NAME: 'Baduy Forest Honey',
+  WA_NUMBER: '6281321615334',
+  GOOGLE_CLIENT_ID: '281180371848-b8q4n9if4es3dq7ot4tigpoautle8kfo.apps.googleusercontent.com',
+  APPS_SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbyTlsLBclfoD4OxAqa9_WS78mvDr9QH8hEt0hcPkGfz1EMw6JWblfe8V9MOiI0xnucU/exec',
+  LOGO_SRC: 'logo.png?v=15',
+  STORAGE_KEY: 'bfh_state_v15',
+  LEGACY_STATE_KEYS: ['bf_state', 'bfh_state', 'bfh_state_v14'],
+  NUDGE_COOLDOWN_MS: 12 * 60 * 60 * 1000 // Max 1 auto pop-up every 12 hours
 };
 
-const TIER_THRESHOLDS = {
-  rimba: 0,
-  guardian: 500000,
-  royal: 1500000
-};
+// ---------------- CATALOG (Exact repo filenames; Black 140g = Rp 55.000) ----------------
+const PRODUCTS = [
+  {
+    id: 'r140', name: 'Red Honey 140g', type: 'red', pack: 'glass', weight: 140,
+    price: 40000, img: 'r140.jpg',
+    nectar_en: 'Wild Duku & Durian Nectar', nectar_id: 'Nektar Duku & Durian Liar',
+    desc_en: 'Light floral sweetness harvested wild from the Baduy forest canopy. Ideal starter jar or travel size.',
+    desc_id: 'Rasa manis floral ringan hasil panen liar dari hutan Baduy. Pas untuk coba pertama atau dibawa bepergian.'
+  },
+  {
+    id: 'b140', name: 'Black Honey 140g', type: 'black', pack: 'glass', weight: 140,
+    price: 55000, img: 'b140.jpg',
+    nectar_en: 'Kiara & Mahogany Nectar', nectar_id: 'Nektar Kiara & Mahoni',
+    desc_en: 'Bold, bittersweet dark forest honey rich in natural antioxidants. Perfect daily spoonful.',
+    desc_id: 'Madu hutan hitam pekat dengan rasa pahit-manis alami. Favorit untuk konsumsi harian.'
+  },
+  {
+    id: 'r280', name: 'Red Honey 280g', type: 'red', pack: 'glass', weight: 280,
+    price: 75000, img: 'r280.jpg',
+    nectar_en: 'Wild Duku & Durian Nectar', nectar_id: 'Nektar Duku & Durian Liar',
+    desc_en: 'Our signature glass jar of raw Red Honey—golden amber color with smooth fruity notes.',
+    desc_id: 'Kemasan toples kaca favorit dengan warna kuning keemasan dan aroma buah hutan lembut.'
+  },
+  {
+    id: 'b280', name: 'Black Honey 280g', type: 'black', pack: 'glass', weight: 280,
+    price: 85000, img: 'b280.jpg',
+    nectar_en: 'Kiara & Mahogany Nectar', nectar_id: 'Nektar Kiara & Mahoni',
+    desc_en: 'Signature glass jar of raw Black Honey with deep herbal complexity and zero additives.',
+    desc_id: 'Toples kaca Madu Hitam murni dengan cita rasa herbal khas hutan Baduy tanpa tambahan apa pun.'
+  },
+  {
+    id: 'r460', name: 'Red Honey 460g', type: 'red', pack: 'glass', weight: 460,
+    price: 100000, img: 'r460.jpg',
+    nectar_en: 'Wild Duku & Durian Nectar', nectar_id: 'Nektar Duku & Durian Liar',
+    desc_en: 'Medium family glass bottle of raw Baduy Red Honey—great value for everyday wellness.',
+    desc_id: 'Botol kaca ukuran sedang untuk kebutuhan keluarga sehari-hari.'
+  },
+  {
+    id: 'b460', name: 'Black Honey 460g', type: 'black', pack: 'glass', weight: 460,
+    price: 125000, img: 'b460.jpg',
+    nectar_en: 'Kiara & Mahogany Nectar', nectar_id: 'Nektar Kiara & Mahoni',
+    desc_en: 'Medium glass bottle of rich Black Honey harvested from deep-forest wild bees.',
+    desc_id: 'Botol kaca ukuran sedang Madu Hitam pekat dari sarang lebah liar hutan dalam.'
+  },
+  {
+    id: 'r600', name: 'Red Honey 600g', type: 'red', pack: 'pet', weight: 600,
+    price: 120000, img: 'r600.jpg',
+    nectar_en: 'Wild Duku & Durian Nectar', nectar_id: 'Nektar Duku & Durian Liar',
+    desc_en: 'Lightweight shatterproof food-grade PET bottle—safe for out-of-town courier shipping.',
+    desc_id: 'Botol PET food-grade anti pecah, aman untuk pengiriman ke luar kota.'
+  },
+  {
+    id: 'b600', name: 'Black Honey 600g', type: 'black', pack: 'pet', weight: 600,
+    price: 145000, img: 'b600.jpg',
+    nectar_en: 'Kiara & Mahogany Nectar', nectar_id: 'Nektar Kiara & Mahoni',
+    desc_en: 'Travel-safe PET bottle of bold Black Honey for effortless shipping across Indonesia.',
+    desc_id: 'Botol PET anti pecah Madu Hitam, praktis dan aman dikirim ke seluruh Indonesia.'
+  },
+  {
+    id: 'r900', name: 'Red Honey 900g', type: 'red', pack: 'glass', weight: 900,
+    price: 180000, img: 'r900.jpg',
+    nectar_en: 'Wild Duku & Durian Nectar', nectar_id: 'Nektar Duku & Durian Liar',
+    desc_en: 'Large heirloom glass bottle of raw Red Honey—also earns the highest 10 recycling points.',
+    desc_id: 'Botol kaca besar 900g untuk stok rumah tangga—bernilai 10 poin saat didaur ulang.'
+  },
+  {
+    id: 'b900', name: 'Black Honey 900g', type: 'black', pack: 'glass', weight: 900,
+    price: 220000, img: 'b900.jpg',
+    nectar_en: 'Kiara & Mahogany Nectar', nectar_id: 'Nektar Kiara & Mahoni',
+    desc_en: 'Large heirloom glass bottle of raw Black Honey—earns 10 recycling points when returned clean.',
+    desc_id: 'Botol kaca besar 900g Madu Hitam—bernilai 10 poin daur ulang saat dikembalikan bersih.'
+  },
+  {
+    id: 'r1300', name: 'Red Honey 1300g', type: 'red', pack: 'pet', weight: 1300,
+    price: 260000, img: 'r1300.jpg',
+    nectar_en: 'Wild Duku & Durian Nectar', nectar_id: 'Nektar Duku & Durian Liar',
+    desc_en: 'Bulk pantry refill bottle (1.3kg) in sturdy food-grade PET packaging.',
+    desc_id: 'Botol stok hemat 1,3kg dalam kemasan PET food-grade kuat.'
+  },
+  {
+    id: 'b1300', name: 'Black Honey 1300g', type: 'black', pack: 'pet', weight: 1300,
+    price: 315000, img: 'b1300.jpg',
+    nectar_en: 'Kiara & Mahogany Nectar', nectar_id: 'Nektar Kiara & Mahoni',
+    desc_en: 'Max-value 1.3kg pantry refill of raw Baduy Black Honey.',
+    desc_id: 'Ukuran paling hemat 1,3kg Madu Hitam Baduy murni.'
+  }
+];
 
+const HAMPERS = [
+  {
+    id: 'h-red', name: 'Single Red Honey Box', price: 145000,
+    imgs: ['h-red.jpg'],
+    badge_en: 'Gift Ready', badge_id: 'Siap Hadiah',
+    summary_en: '1× Red Honey 280g in rigid gift box with ribbon & greeting card.',
+    summary_id: '1× Madu Merah 280g dalam kotak eksklusif berpita & kartu ucapan.'
+  },
+  {
+    id: 'h-black', name: 'Single Black Honey Box', price: 175000,
+    imgs: ['h-black.jpg'],
+    badge_en: 'Gift Ready', badge_id: 'Siap Hadiah',
+    summary_en: '1× Black Honey 280g in matte black rigid box with ribbon & card.',
+    summary_id: '1× Madu Hitam 280g dalam kotak hitam eksklusif berpita & kartu ucapan.'
+  },
+  {
+    id: 'h-duo', name: 'Matte Black Duo Box', price: 225000,
+    imgs: ['h-duo.jpg', 'h-duo-classic.jpg'],
+    badge_en: 'Best Seller', badge_id: 'Terlaris',
+    summary_en: '1× Red 280g + 1× Black 280g in signature matte black rigid box.',
+    summary_id: '1× Madu Merah 280g + 1× Madu Hitam 280g dalam kotak hitam elegan.'
+  },
+  {
+    id: 'h-ivory', name: 'Ivory Ribbon Duo Box', price: 250000,
+    imgs: ['h-ivory-1.jpg', 'h-ivory-2.jpg'],
+    badge_en: 'Elegant', badge_id: 'Elegan',
+    summary_en: '1× Red 280g + 1× Black 280g in embossed ivory box with satin ribbon.',
+    summary_id: '1× Madu Merah 280g + 1× Madu Hitam 280g dalam kotak gading berpita satin.'
+  },
+  {
+    id: 'h-imperial', name: 'Duo Beehive Ceramic Set', price: 350000,
+    imgs: ['h-imperial.jpg', 'h-imperial-1.jpg'],
+    badge_en: 'Premium', badge_id: 'Premium',
+    summary_en: 'Dual artisan honey jars paired with decorative beehive presentation & wooden dipper.',
+    summary_id: 'Set dua madu pilihan dengan kemasan eksklusif & sendok madu kayu.'
+  },
+  {
+    id: 'h-grand', name: 'The Grand Feast', price: 2299000,
+    imgs: ['h-royal.jpg', 'h-royal-1.jpg', 'h-royal-2.jpg'],
+    badge_en: 'Executive', badge_id: 'Eksekutif',
+    summary_en: 'Family & corporate centerpiece: 2× wild honey (Red & Black), 3× artisan cookies, server jar & dipper.',
+    summary_id: 'Hampers keluarga/korporat: 2× madu liar (Merah & Hitam), 3× kue kering artisan, jar & dipper.'
+  },
+  {
+    id: 'h-legacy', name: 'The Legacy Edition', price: 3199000,
+    imgs: ['h-royal-2.jpg', 'h-royal-1.jpg', 'h-royal.jpg'],
+    badge_en: 'Collector', badge_id: 'Kolektor',
+    summary_en: 'Signature emerald rigid box with 2× smoked glassware, 2× wild honey, 2× artisan cookies, server jar & dipper.',
+    summary_id: 'Kotak zamrud eksklusif dengan 2× gelas smoked, 2× madu hutan, 2× kue artisan, jar & dipper.'
+  }
+];
+
+const RECYCLE_RATES = { g900: 10, g460: 7, g280: 5, pet: 5 };
+const COURIER_OPTIONS = [
+  'GoSend Instant / Same Day',
+  'J&T Express',
+  'JNE Regular / YES',
+  'SPX Express'
+];
+const PAYMENT_OPTIONS = [
+  'Bank Transfer (BCA / Mandiri)',
+  'QRIS',
+  'GoPay',
+  'DANA',
+  'OVO',
+  'ShopeePay'
+];
+
+// ---------------- I18N (EN / ID) ----------------
 const I18N = {
   en: {
-    bag: 'Bag',
-    navShop: 'Shop',
-    navHampers: 'Hampers',
-    navClub: 'Club',
-    navAccount: 'Account',
-    accountHeading: 'Account',
-    clubSub: 'Instant storewide discounts & bottle refill rewards.',
-    hampersSub: 'Hand-packed raw Baduy forest honey gift sets for every occasion.',
-    shopBannerTitle: 'Save up to 20% + Free Delivery',
-    shopBannerSub: 'Tap to activate your member tier',
-    shopBannerBtn: 'Join →',
-    searchPlaceholder: 'Search red, black, 280g, glass...',
-    filterAll: 'All',
-    filterBlack: 'Black',
-    filterRed: 'Red',
-    filterGlass: 'Glass',
-    trustTitle: 'Lab-Tested Purity • 100% Halal',
-    trustSub: 'Raw wild Baduy forest harvest • Zero additives',
-    trustBtn: 'Details ›',
-    addToBag: 'Add to Bag',
-    addedToBag: 'added to bag',
-    noMatch: 'No honey matched',
-    photosTap: 'photos • Tap to view',
-    customBadge: 'Custom Gift Builder',
-    customTitle: 'Build Your Custom Duo Box',
-    blackRibbon: 'Matte Black Ribbon',
-    ivoryRibbon: 'Embossed Ivory Ribbon',
-    fromRp215: 'From Rp 215.000',
-    fromRp240: 'From Rp 240.000',
-    notePlaceholder: 'Greeting card note (max 120 chars, optional)...',
-    customTermsTitle: 'Custom Box Terms & Conditions',
-    customTerm1: 'Base Duo (1 Red + 1 Black) is Rp 225.000 (Black) / Rp 250.000 (Ivory); 2× Red is −Rp 10.000 and 2× Black is +Rp 10.000.',
-    customTerm2: 'Custom hampers require 1–2 business days before dispatch and are final sale once packed.',
-    addCustomBtn: 'Add Custom Box',
-    corpBadge: 'B2B • Corporate & Events',
-    corpTitle: 'Corporate & Bulk Hamper Quick-Quote',
-    corpSub: 'Custom company sleeves, gold-foil logos, wedding favors & multi-address delivery across Indonesia.',
-    corpPkgLabel: 'Hamper Package',
-    corpQtyLabel: 'Estimated Quantity',
-    corpCompanyPlaceholder: 'Company / Event Name & City *',
-    corpDatePlaceholder: 'Target Delivery / Event Date',
-    corpBrandOpt1: 'Standard Baduy Forest Ribbon',
-    corpBrandOpt2: 'Custom Logo Card & Sleeve',
-    corpBrandOpt3: 'Multi-Address VIP Delivery',
-    corpQuoteBtn: 'Request Bulk Quote via WhatsApp →',
-    bagEmpty: 'Your bag is empty',
-    browseCatalog: 'Browse Catalog',
-    recipientHeader: 'Recipient & Delivery Address',
-    recipientNamePh: 'Recipient Name *',
-    whatsappPh: 'WhatsApp (+62...)',
-    addressPh: 'Full Address (Street, District, City, Postal Code) *',
-    promoPh: 'Have a promo code?',
-    apply: 'Apply',
-    subtotal: 'Subtotal',
-    promoLabel: 'Promo',
-    delivery: 'Delivery',
-    free: 'FREE',
-    total: 'Total',
-    safePayNote: 'No card or PIN details are entered here. Your order logs to your synced account and opens directly in official Baduy Forest Honey WhatsApp (0813-2161-5334).',
-    placeOrderBtn: 'Place Order via WhatsApp',
-    shareCardBtn: 'Share Membership Card to Baduy Forest Honey WhatsApp →',
-    freeMembershipTag: 'FREE DIGITAL MEMBERSHIP',
-    joinTitle: 'Become an Apiary Club Member',
-    joinSub: 'Get your personal membership card number and unlock 10% OFF (BADUYFH10) immediately.',
-    firstNamePh: 'First Name *',
-    lastNamePh: 'Last Name',
-    joinWhatsappPh: 'WhatsApp Number (+62812...) *',
-    joinBtn: 'Generate My Membership Card & Unlock 10% OFF',
-    activePromoTag: 'ACTIVE PROMO CODE',
-    remove: 'Remove',
-    inviteCodeTag: 'HAVE AN INVITE OR VIP CODE?',
-    enterPromoPh: 'Enter promo code...',
-    tierPathTag: 'AUTOMATIC TIER UPGRADE PATH',
-    tierPathTitle: 'Loyalty Spend & Tier Progress',
-    tierMaxReached: 'Highest VIP tier unlocked! Enjoy 20% OFF + Free Delivery on every order.',
-    tierNextPrompt: 'more in orders to auto-unlock',
-    ecoTag: 'ECO REFILL & RECYCLING',
-    ecoTitle: 'Empty Bottle Reward (100 Pts)',
-    ecoSub: 'Collect 100 points from clean Baduy containers to get a Free 140g Red or Black Honey.',
-    freeChoiceLabel: 'Free 140g Choice',
-    photoProofLabel: 'Photo Proof *',
-    uploadPhoto: 'Take / Upload Photo',
-    claimBtnReady: 'Claim Free',
-    claimBtnWait: 'More Points to Unlock Free 140g Jar',
-    ecoFootnote: 'Containers must be rinsed clean, dry & uncracked. Attach your bottle photo inside Baduy Forest Honey WhatsApp after tapping Claim.',
-    unlockedWith: 'Unlocked with',
-    lockedHint: 'Unlocked via Membership, Spend Milestone, or Promo Code',
-    editBtn: 'Edit',
-    addWaPrompt: 'Add WhatsApp number for cross-device sync',
-    linkGoogleTitle: 'Link Google Account (Automatic Phone & Laptop Sync)',
-    continueGoogle: 'Continue with Google',
-    restoreLink: 'Or restore using WhatsApp / Card No. →',
-    syncNow: '↻ Sync Now',
-    signOut: 'Sign Out',
-    viewCardBanner: 'View Membership Card',
-    joinBanner: 'Become a Member • Get Digital Card & 10% OFF',
-    menuPersonal: 'Personal Info, Photo & Saved Address',
-    menuPersonalSub: 'Update name, profile photo, +62 phone & address',
-    menuSync: 'Sync / Restore Account Across Devices',
-    menuSyncSub: 'Pull your card & orders using Google, WhatsApp, or Card No.',
-    menuClub: 'Apiary Club Card, Promos & Bottle Recycling',
-    menuClubSubDefault: 'Claim 100-pt free 140g jar or enter promo code',
-    menuTerms: 'Terms of Service',
-    menuPrivacy: 'Privacy Policy & Account Safety',
-    menuHelp: 'Help & Reports (Baduy Forest Honey WhatsApp)',
-    activityTitle: 'Activity, Orders & Promo Savings',
-    refreshStatus: '↻ Refresh Status',
-    statOrders: 'Orders',
-    statSaved: 'Promo Saved',
-    statSpend: 'Total Spend',
-    noOrders: 'No orders or loyalty activity yet.',
-    statusOtw: '🚚 OTW / Shipped',
-    statusPrep: '⏳ Preparing',
-    savedLabel: 'Saved',
-    reorderBtn: '↻ Reorder',
-    trackWa: 'Track on WhatsApp →',
-    askOtwWa: 'Ask OTW Status →',
-    liveMap: 'Live Map Track →',
-    recycleActivityTitle: 'Bottle Recycling Claim',
-    sellerOtwBtn: 'Seller OTW Dispatch'
+    bag: 'Bag', search_ph: 'Search red, black, 280g, glass...',
+    club_kicker: 'Apiary Club', club_banner_t: 'Welcome 10% OFF + Eco Rewards',
+    club_banner_s: 'Recycle empty jars for a free 140g + 20% off', join_btn: 'Join →',
+    f_all: 'All', f_black: 'Black', f_red: 'Red', f_glass: 'Glass',
+    lab_title: 'Lab-Tested Purity • 100% Halal',
+    lab_sub: 'Raw wild Baduy forest harvest • Zero additives',
+    details: 'Details ›', lab_chip: 'Lab & Halal',
+    nav_shop: 'Shop', nav_hampers: 'Hampers', nav_club: 'Club', nav_account: 'Account',
+    hampers_title: 'Hampers', hampers_sub: 'Hand-packed raw Baduy forest honey gift sets for every occasion.',
+    club_title: 'Apiary Club', club_sub: 'Member card, welcome discount & bottle recycling loop.',
+    account_title: 'Account',
+    your_bag: 'Your Bag', bag_empty_t: 'Your bag is feeling lonely 🍯',
+    bag_empty_s: 'Add a jar of raw wild honey or a gift hamper to get started.',
+    add_more_honey: '＋ Add More Honey', add_more_hamper: '＋ Add Hampers',
+    quick_add: 'Quick add 140g starter jars',
+    promo_ph: 'Enter personal promo code', apply: 'Apply', remove: 'Remove',
+    subtotal: 'Items Subtotal', discount: 'Promo Discount',
+    shipping: 'Shipping Fee', shipping_tbd: 'Calculated by location',
+    shipping_note: 'No fixed shipping guess! We confirm exact courier cost from Bandung via WhatsApp before you transfer.',
+    items_total: 'Items Total (excl. shipping)',
+    delivery_details: 'Delivery Details',
+    full_name: 'Recipient Full Name', phone_ph: 'WhatsApp No. (e.g. 0812...)',
+    email_ph: 'Email (for order updates & OTP)', address_ph: 'Full street address, district, city & postal code',
+    courier: 'Preferred Courier', payment: 'Payment Method',
+    schedule_opt: 'Schedule Delivery Date (Optional)',
+    note_opt: 'Order Note / Greeting Card (Optional)',
+    submit_order: 'Place Order & Confirm on WhatsApp →',
+    custom_builder: 'Build a Custom Gift Box',
+    custom_sub: 'Pick your box style, two 280g jars, and an optional card note.'
   },
   id: {
-    bag: 'Tas',
-    navShop: 'Belanja',
-    navHampers: 'Hampers',
-    navClub: 'Klub',
-    navAccount: 'Akun',
-    accountHeading: 'Akun',
-    clubSub: 'Diskon langsung semua produk & hadiah isi ulang botol.',
-    hampersSub: 'Paket hadiah madu hutan Baduy asli untuk setiap momen spesial.',
-    shopBannerTitle: 'Hemat hingga 20% + Gratis Ongkir',
-    shopBannerSub: 'Ketuk untuk aktifkan tier member Anda',
-    shopBannerBtn: 'Gabung →',
-    searchPlaceholder: 'Cari madu merah, hitam, 280g, kaca...',
-    filterAll: 'Semua',
-    filterBlack: 'Hitam',
-    filterRed: 'Merah',
-    filterGlass: 'Kaca',
-    trustTitle: 'Teruji Lab • 100% Halal',
-    trustSub: 'Madu hutan liar Baduy asli • Tanpa campuran',
-    trustBtn: 'Detail ›',
-    addToBag: 'Tambah ke Tas',
-    addedToBag: 'ditambahkan ke tas',
-    noMatch: 'Tidak ada madu yang cocok dengan',
-    photosTap: 'foto • Ketuk untuk lihat',
-    customBadge: 'Rakit Hampers Kustom',
-    customTitle: 'Buat Duo Box Kustom Anda',
-    blackRibbon: 'Pita Hitam Matte',
-    ivoryRibbon: 'Pita Gading Emboss',
-    fromRp215: 'Mulai Rp 215.000',
-    fromRp240: 'Mulai Rp 240.000',
-    notePlaceholder: 'Pesan kartu ucapan (maks 120 karakter, opsional)...',
-    customTermsTitle: 'Syarat & Ketentuan Custom Box',
-    customTerm1: 'Duo Standar (1 Merah + 1 Hitam) Rp 225.000 (Hitam) / Rp 250.000 (Gading); 2× Merah −Rp 10.000 dan 2× Hitam +Rp 10.000.',
-    customTerm2: 'Hampers kustom membutuhkan waktu penyiapan 1–2 hari kerja sebelum dikirim.',
-    addCustomBtn: 'Tambah Custom Box',
-    corpBadge: 'B2B • Korporat & Acara',
-    corpTitle: 'Penawaran Cepat Hampers Korporat & Grosir',
-    corpSub: 'Sleeve logo perusahaan, kartu ucapan kustom, suvenir pernikahan & pengiriman multi-alamat seluruh Indonesia.',
-    corpPkgLabel: 'Pilihan Paket Hampers',
-    corpQtyLabel: 'Estimasi Jumlah',
-    corpCompanyPlaceholder: 'Nama Perusahaan / Acara & Kota *',
-    corpDatePlaceholder: 'Target Tanggal Kirim / Acara',
-    corpBrandOpt1: 'Pita Standar Baduy Forest',
-    corpBrandOpt2: 'Kartu & Sleeve Logo Kustom',
-    corpBrandOpt3: 'Pengiriman VIP Multi-Alamat',
-    corpQuoteBtn: 'Minta Penawaran via WhatsApp →',
-    bagEmpty: 'Tas belanja Anda kosong',
-    browseCatalog: 'Lihat Katalog',
-    recipientHeader: 'Penerima & Alamat Pengiriman',
-    recipientNamePh: 'Nama Penerima *',
-    whatsappPh: 'WhatsApp (+62...)',
-    addressPh: 'Alamat Lengkap (Jalan, Kecamatan, Kota, Kode Pos) *',
-    promoPh: 'Punya kode promo?',
-    apply: 'Pakai',
-    subtotal: 'Subtotal',
-    promoLabel: 'Promo',
-    delivery: 'Ongkir',
-    free: 'GRATIS',
-    total: 'Total',
-    safePayNote: 'Tidak ada data kartu atau PIN yang diminta di sini. Pesanan tercatat di akun tersinkronisasi dan langsung membuka WhatsApp resmi Baduy Forest Honey (0813-2161-5334).',
-    placeOrderBtn: 'Pesan via WhatsApp',
-    shareCardBtn: 'Kirim Kartu Member ke WhatsApp Baduy Forest Honey →',
-    freeMembershipTag: 'KEANGGOTAAN DIGITAL GRATIS',
-    joinTitle: 'Gabung Member Apiary Club',
-    joinSub: 'Dapatkan nomor kartu member pribadi dan langsung buka diskon 10% OFF (BADUYFH10).',
-    firstNamePh: 'Nama Depan *',
-    lastNamePh: 'Nama Belakang',
-    joinWhatsappPh: 'Nomor WhatsApp (+62812...) *',
-    joinBtn: 'Buat Kartu Member & Buka Diskon 10%',
-    activePromoTag: 'KODE PROMO AKTIF',
-    remove: 'Hapus',
-    inviteCodeTag: 'PUNYA KODE UNDANGAN ATAU VIP?',
-    enterPromoPh: 'Masukkan kode promo...',
-    tierPathTag: 'JALUR KENAIKAN TIER OTOMATIS',
-    tierPathTitle: 'Progres Belanja & Tier Loyalitas',
-    tierMaxReached: 'Tier VIP tertinggi aktif! Nikmati diskon 20% + Gratis Ongkir setiap pesanan.',
-    tierNextPrompt: 'lagi untuk otomatis membuka',
-    ecoTag: 'ISI ULANG & DAUR ULANG BOTOL',
-    ecoTitle: 'Hadiah Botol Kosong (100 Poin)',
-    ecoSub: 'Kumpulkan 100 poin dari kemasan kosong Baduy bersih untuk Gratis 140g Madu Merah atau Hitam.',
-    freeChoiceLabel: 'Pilihan Gratis 140g',
-    photoProofLabel: 'Bukti Foto *',
-    uploadPhoto: 'Ambil / Unggah Foto',
-    claimBtnReady: 'Klaim Gratis',
-    claimBtnWait: 'Poin Lagi untuk Buka Gratis 140g',
-    ecoFootnote: 'Kemasan harus dibilas bersih, kering & tidak retak. Lampirkan foto botol di chat WhatsApp Baduy Forest Honey setelah menekan Klaim.',
-    unlockedWith: 'Terbuka dengan',
-    lockedHint: 'Terbuka lewat Member, Target Belanja, atau Kode Promo',
-    editBtn: 'Ubah',
-    addWaPrompt: 'Tambah nomor WhatsApp untuk sinkronisasi perangkat',
-    linkGoogleTitle: 'Hubungkan Akun Google (Sinkronisasi Otomatis HP & Laptop)',
-    continueGoogle: 'Lanjutkan dengan Google',
-    restoreLink: 'Atau pulihkan dengan WhatsApp / No. Kartu →',
-    syncNow: '↻ Sinkronkan',
-    signOut: 'Keluar',
-    viewCardBanner: 'Lihat Kartu Member',
-    joinBanner: 'Daftar Member • Kartu Digital & Diskon 10%',
-    menuPersonal: 'Info Pribadi, Foto & Alamat Tersimpan',
-    menuPersonalSub: 'Ubah nama, foto profil, nomor +62 & alamat',
-    menuSync: 'Sinkronisasi / Pulihkan Akun Antar Perangkat',
-    menuSyncSub: 'Tarik kartu & pesanan via Google, WhatsApp, atau No. Kartu',
-    menuClub: 'Kartu Apiary Club, Promo & Daur Ulang Botol',
-    menuClubSubDefault: 'Klaim gratis 140g (100 poin) atau masukkan kode promo',
-    menuTerms: 'Syarat & Ketentuan Layanan',
-    menuPrivacy: 'Kebijakan Privasi & Keamanan Akun',
-    menuHelp: 'Bantuan & Laporan (WhatsApp Baduy Forest Honey)',
-    activityTitle: 'Aktivitas, Pesanan & Hemat Promo',
-    refreshStatus: '↻ Segarkan Status',
-    statOrders: 'Pesanan',
-    statSaved: 'Hemat Promo',
-    statSpend: 'Total Belanja',
-    noOrders: 'Belum ada pesanan atau aktivitas loyalitas.',
-    statusOtw: '🚚 OTW / Dikirim',
-    statusPrep: '⏳ Disiapkan',
-    savedLabel: 'Hemat',
-    reorderBtn: '↻ Pesan Lagi',
-    trackWa: 'Lacak di WhatsApp →',
-    askOtwWa: 'Tanya Status OTW →',
-    liveMap: 'Lacak Peta →',
-    recycleActivityTitle: 'Klaim Daur Ulang Botol',
-    sellerOtwBtn: 'Kirim Info OTW (Penjual)'
+    bag: 'Keranjang', search_ph: 'Cari merah, hitam, 280g, kaca...',
+    club_kicker: 'Klub Apiary', club_banner_t: 'Diskon Member 10% + Poin Daur Ulang',
+    club_banner_s: 'Tukar botol kosong dapat 140g gratis + 20% off', join_btn: 'Gabung →',
+    f_all: 'Semua', f_black: 'Hitam', f_red: 'Merah', f_glass: 'Kaca',
+    lab_title: 'Lulus Uji Lab • 100% Halal',
+    lab_sub: 'Panen liar hutan Baduy murni • Tanpa campuran',
+    details: 'Detail ›', lab_chip: 'Lab & Halal',
+    nav_shop: 'Toko', nav_hampers: 'Hampers', nav_club: 'Klub', nav_account: 'Akun',
+    hampers_title: 'Hampers', hampers_sub: 'Set hadiah madu hutan Baduy murni yang dikemas rapi untuk segala momen.',
+    club_title: 'Klub Apiary', club_sub: 'Kartu member, diskon selamat datang & program daur ulang botol.',
+    account_title: 'Akun',
+    your_bag: 'Keranjangmu', bag_empty_t: 'Keranjangmu masih sepi 🍯',
+    bag_empty_s: 'Tambahkan madu hutan murni atau hampers cantik untuk mulai belanja.',
+    add_more_honey: '＋ Tambah Madu Lain', add_more_hamper: '＋ Tambah Hampers',
+    quick_add: 'Tambah cepat ukuran 140g',
+    promo_ph: 'Masukkan kode promo pribadi', apply: 'Pakai', remove: 'Hapus',
+    subtotal: 'Subtotal Barang', discount: 'Diskon Promo',
+    shipping: 'Ongkos Kirim', shipping_tbd: 'Dihitung sesuai lokasi',
+    shipping_note: 'Tanpa tebak-tebakan ongkir! Kami konfirmasi ongkir asli dari Bandung via WhatsApp sebelum kamu transfer.',
+    items_total: 'Total Barang (belum ongkir)',
+    delivery_details: 'Detail Pengiriman',
+    full_name: 'Nama Lengkap Penerima', phone_ph: 'No. WhatsApp (cth: 0812...)',
+    email_ph: 'Email (untuk info pesanan & OTP)', address_ph: 'Alamat lengkap, kecamatan, kota & kode pos',
+    courier: 'Kurir Pilihan', payment: 'Metode Pembayaran',
+    schedule_opt: 'Jadwal Tanggal Kirim (Opsional)',
+    note_opt: 'Catatan / Kartu Ucapan (Opsional)',
+    submit_order: 'Buat Pesanan & Konfirmasi di WhatsApp →',
+    custom_builder: 'Rakit Kotak Hadiah Sendiri',
+    custom_sub: 'Pilih model kotak, dua toples 280g, dan catatan kartu ucapan.'
   }
 };
 
-const PRODUCTS = [
-  ['r140','Red Honey 140g','Madu Merah 140g','Red','Glass','140g','Wild Duku & Durian Nectar','Nektar Duku & Durian Liar',40000,'Travel-sized 140g lab-tested & 100% Halal raw wild Red Honey in a burlap-topped glass jar.','Kemasan praktis 140g madu hutan Merah murni teruji lab & 100% Halal dalam jar kaca tutup goni.'],
-  ['b140','Black Honey 140g','Madu Hitam 140g','Black','Glass','140g','Kiara & Mahogany Nectar','Nektar Kiara & Mahoni',45000,'Travel-sized 140g lab-tested & 100% Halal bittersweet dark forest honey in a burlap-topped glass jar.','Kemasan praktis 140g madu hutan Hitam pahit-manis teruji lab & 100% Halal dalam jar kaca tutup goni.'],
-  ['r280','Red Honey 280g','Madu Merah 280g','Red','Glass','280g','Wild Duku & Durian Nectar','Nektar Duku & Durian Liar',75000,'Signature 280g burlap-topped glass jar of raw Baduy Red Honey—lab-tested pure & 100% Halal.','Jar kaca 280g ikonik madu Merah Baduy mentah—teruji kemurnian lab & 100% Halal.'],
-  ['b280','Black Honey 280g','Madu Hitam 280g','Black','Glass','280g','Kiara & Mahogany Nectar','Nektar Kiara & Mahoni',85000,'Signature 280g burlap-topped glass jar of raw Baduy Black Honey, antioxidant-rich, lab-tested & 100% Halal.','Jar kaca 280g madu Hitam Baduy kaya antioksidan—teruji kemurnian lab & 100% Halal.'],
-  ['r460','Red Honey 460g','Madu Merah 460g','Red','Glass','460g','Wild Duku & Durian Nectar','Nektar Duku & Durian Liar',100000,'Medium 460g tall glass bottle wrapped in hand-knotted jute netting. Raw, lab-tested & 100% Halal Red Honey.','Botol kaca 460g berbalut jaring rami alami. Madu Merah mentah teruji lab & 100% Halal.'],
-  ['b460','Black Honey 460g','Madu Hitam 460g','Black','Glass','460g','Kiara & Mahogany Nectar','Nektar Kiara & Mahoni',125000,'Medium 460g tall glass bottle wrapped in hand-knotted jute netting. Full-bodied, lab-tested & 100% Halal Black Honey.','Botol kaca 460g berbalut jaring rami alami. Madu Hitam pekat teruji lab & 100% Halal.'],
-  ['r600','Red Honey 600g','Madu Merah 600g','Red','PET','600g','Wild Duku & Durian Nectar','Nektar Duku & Durian Liar',120000,'Family-friendly 600g food-grade PET bottle of pure raw Red Honey. Lab-tested, 100% Halal & shatter-resistant.','Botol PET food-grade 600g madu Merah murni. Teruji lab, 100% Halal & anti pecah.'],
-  ['b600','Black Honey 600g','Madu Hitam 600g','Black','PET','600g','Kiara & Mahogany Nectar','Nektar Kiara & Mahoni',145000,'Family-friendly 600g food-grade PET bottle of pure raw Black Honey for daily wellness. Lab-tested & 100% Halal.','Botol PET food-grade 600g madu Hitam murni untuk kesehatan harian. Teruji lab & 100% Halal.'],
-  ['r900','Red Honey 900g','Madu Merah 900g','Red','Glass','900g','Wild Duku & Durian Nectar','Nektar Duku & Durian Liar',180000,'Large 900g collector glass bottle in hand-woven jute netting. Generous reserve of lab-tested, 100% Halal Red Honey.','Botol kaca kolektor 900g dengan anyaman rami. Persediaan besar madu Merah teruji lab & 100% Halal.'],
-  ['b900','Black Honey 900g','Madu Hitam 900g','Black','Glass','900g','Kiara & Mahogany Nectar','Nektar Kiara & Mahoni',220000,'Large 900g collector glass bottle in hand-woven jute netting. Pure unheated, lab-tested & 100% Halal Black Honey.','Botol kaca kolektor 900g dengan anyaman rami. Madu Hitam murni tanpa pemanasan, teruji lab & 100% Halal.'],
-  ['r1300','Red Honey 1300g','Madu Merah 1300g','Red','PET','1300g','Wild Duku & Durian Nectar','Nektar Duku & Durian Liar',260000,'Extra-large 1300g family reserve PET bottle of raw Red Honey. Lab-tested, 100% Halal & best value per gram.','Botol keluarga 1300g madu Merah mentah. Teruji lab, 100% Halal & paling hemat per gram.'],
-  ['b1300','Black Honey 1300g','Madu Hitam 1300g','Black','PET','1300g','Kiara & Mahogany Nectar','Nektar Kiara & Mahoni',315000,'Extra-large 1300g family reserve PET bottle of raw Black Honey for regular households. Lab-tested & 100% Halal.','Botol keluarga 1300g madu Hitam mentah untuk konsumsi rutin. Teruji lab & 100% Halal.']
-].map(([id,name,nameId,flavor,packaging,weight,nectar,nectarId,price,desc,descId]) => ({
-  id,name,nameId,flavor,packaging,weight,nectar,nectarId,price,image:`${id}.jpg`,desc,descId
-}));
+// ---------------- STATE ----------------
+function defaultState() {
+  return {
+    lang: localStorage.getItem('bf_lang') === 'id' ? 'id' : 'en',
+    theme: localStorage.getItem('bf_theme') === 'dark' ? 'dark' : 'light',
+    tab: 'shop',
+    filter: 'all',
+    search: '',
+    bag: [], // { key, kind, id, name, price, qty, img, meta? }
+    activePromo: null, // { code, discount, freeShipping, source } — validated by Apps Script
+    myPromos: [],      // personal unused single-use codes returned by server sync
+    profile: {
+      firstName: '', lastName: '', email: '', phone: '', address: '', avatar: '',
+      emailVerified: false, phoneVerified: false, waVerifyCode: ''
+    },
+    member: { cardNo: '', joinedDate: '' },
+    orders: [],
+    recycleClaims: [],
+    recycleCounts: { g900: 0, g460: 0, g280: 0, pet: 0 },
+    recycleReward: 'Red Honey 140g',
+    activityTab: 'ongoing',     // 'history' | 'ongoing' | 'scheduled' | 'draft'
+    activityFilter: 'all',      // 'all' | 'orders' | 'hampers' | 'recycling'
+    activityStatusFilter: 'all',
+    settings: {
+      remindersEnabled: true,
+      lastNudgeAt: 0,
+      lastNudgeKey: ''
+    },
+    sync: { lastSyncedAt: '', status: 'idle' },
+    checkoutDraft: {
+      recipientName: '', recipientPhone: '', email: '', address: '',
+      courier: COURIER_OPTIONS[0], payment: PAYMENT_OPTIONS[0],
+      scheduledDate: '', note: ''
+    },
+    customBox: { style: 'matte', jar1: 'r280', jar2: 'b280', note: '' }
+  };
+}
 
-const HAMPERS = [
-  {id:'h-red',name:'Single Red Honey Box',nameId:'Kotak Tunggal Madu Merah',badge:'Gift Ready',price:145000,images:['h-red.jpg'],desc:'1× Red Small 280g lab-tested & 100% Halal glass jar with a natural wooden honey dipper in a kraft-lined rigid gift box.',descId:'1× Jar kaca Madu Merah 280g teruji lab & 100% Halal dengan sendok madu kayu dalam kotak hadiah rigid berlapis kraft.'},
-  {id:'h-black',name:'Single Black Honey Box',nameId:'Kotak Tunggal Madu Hitam',badge:'Gift Ready',price:175000,images:['h-black.jpg'],desc:'1× Black Small 280g lab-tested & 100% Halal glass jar with a natural wooden honey dipper in a kraft-lined rigid gift box.',descId:'1× Jar kaca Madu Hitam 280g teruji lab & 100% Halal dengan sendok madu kayu dalam kotak hadiah rigid berlapis kraft.'},
-  {id:'h-duo-classic',name:'Matte Black Duo Box',nameId:'Duo Box Hitam Matte',badge:'Best Seller',price:225000,images:['h-duo-classic.jpg'],desc:'1× Red 280g + 1× Black 280g lab-tested & 100% Halal glass jars, wooden dipper, and greeting card in a matte black rigid box.',descId:'1× Madu Merah 280g + 1× Madu Hitam 280g teruji lab & 100% Halal, sendok kayu & kartu ucapan dalam kotak hitam matte.'},
-  {id:'h-ivory',name:'Ivory Ribbon Duo Box',nameId:'Duo Box Pita Gading',badge:'Signature Ribbon',price:250000,images:['h-ivory-1.jpg','h-ivory-2.jpg'],desc:'1× Red 280g + 1× Black 280g lab-tested & 100% Halal glass jars and wooden dipper in an embossed ivory hardbox with gold ribbon.',descId:'1× Madu Merah 280g + 1× Madu Hitam 280g teruji lab & 100% Halal dengan sendok kayu dalam hardbox gading emboss berpita emas.'},
-  {id:'h-duo',name:'Duo Beehive Ceramic Set',nameId:'Set Keramik Sarang Lebah Duo',badge:'Artisan Edition',price:350000,images:['h-duo.jpg'],desc:'1× Red 280g + 1× Black 280g lab-tested & 100% Halal glass jars, glazed ceramic beehive pot, wooden spoon, and greeting card.',descId:'1× Madu Merah 280g + 1× Madu Hitam 280g teruji lab & 100% Halal, pot keramik sarang lebah, sendok kayu & kartu ucapan.'},
-  {id:'h-royal',name:'The Grand Feast',nameId:'The Grand Feast Hampers',badge:'Family Sharing Edition',price:2299000,images:['h-royal.jpg','h-royal-1.jpg','h-royal-2.jpg'],desc:'3× Artisan Butter Cookies (Nastar, Almond, Kastengel), 2× Rare Wild Halal Honey 280g, glass honey server jar & dipper.',descId:'3× Kue Kering Artisan (Nastar, Almond, Kastengel), 2× Madu Liar Halal 280g, jar saji kaca & sendok madu.'},
-  {id:'h-imperial',name:'The Legacy Edition',nameId:'The Legacy Edition Hampers',badge:"Limited Collector's Series",price:3199000,images:['h-imperial.jpg','h-imperial-1.jpg'],desc:'2× Premium Smoked Glassware cups & saucers, 2× Rare Wild Halal Honey 280g, 2× Artisan Butter Cookies, glass server & dipper.',descId:'2× Cangkir & lepek kaca smoked premium, 2× Madu Liar Halal 280g, 2× Kue Kering Artisan, jar saji kaca & dipper.'}
-];
+let state = loadState();
+let _nudgeTimer = null;
+let _nudgeHideTimer = null;
 
-const CLUB_TIERS = [
-  {id:'rimba',tier:'TIER 1 • MEMBER WELCOME',name:'Rimba Starter',discount:10,freeShipping:false,minSpend:0,desc:'10% off all honey & hampers unlocked when you join Apiary Club.',descId:'Diskon 10% semua madu & hampers saat bergabung menjadi member Apiary Club.'},
-  {id:'guardian',tier:'TIER 2 • RP 500K SPEND OR CODE',name:'Forest Guardian',discount:15,freeShipping:true,popular:true,minSpend:500000,desc:'15% off storewide + Free Delivery on all couriers (auto-unlocks at Rp 500.000 spend).',descId:'Diskon 15% semua produk + Gratis Ongkir semua kurir (otomatis terbuka di total belanja Rp 500.000).'},
-  {id:'royal',tier:'TIER 3 • RP 1.5M SPEND OR VIP',name:'Royal Patron',discount:20,freeShipping:true,minSpend:1500000,desc:'20% off everything, free delivery & priority harvest reservations (auto-unlocks at Rp 1.500.000 spend).',descId:'Diskon 20% semua produk, gratis ongkir & prioritas panen (otomatis terbuka di total belanja Rp 1.500.000).'}
-];
+function loadState() {
+  const base = defaultState();
+  try {
+    const saved = localStorage.getItem(CONFIG.STORAGE_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      return deepMerge(base, parsed);
+    }
+    // Gentle migration from v14 if customer already had profile / bag / cardNo saved
+    for (const oldKey of CONFIG.LEGACY_STATE_KEYS) {
+      const oldRaw = localStorage.getItem(oldKey);
+      if (!oldRaw) continue;
+      const old = JSON.parse(oldRaw);
+      if (old.profile) {
+        base.profile.firstName = old.profile.firstName || '';
+        base.profile.lastName = old.profile.lastName || '';
+        base.profile.email = old.profile.email || '';
+        base.profile.phone = old.profile.phone || '';
+        base.profile.address = old.profile.address || '';
+        base.profile.avatar = old.profile.avatar || '';
+        base.profile.emailVerified = Boolean(old.profile.googleVerified);
+      }
+      if (old.member?.cardNo) {
+        base.member.cardNo = old.member.cardNo;
+        base.member.joinedDate = old.member.joinedDate || '';
+      }
+      if (Array.isArray(old.orders)) base.orders = old.orders;
+      break;
+    }
+  } catch (_) {}
+  return base;
+}
 
-const COURIERS = [
-  {id:'jnt',name:'J&T Express',fee:14000},{id:'jne',name:'JNE Reguler',fee:15000},
-  {id:'gosend',name:'GoSend Instant',fee:22000},{id:'shopee',name:'Shopee Express',fee:12000}
-];
-const PAYMENTS = ['Bank Transfer (BCA / Mandiri)','QRIS (All Banks & E-Wallets)','GoPay','DANA','OVO','ShopeePay'];
+function deepMerge(target, src) {
+  if (!src || typeof src !== 'object') return target;
+  const out = Array.isArray(target) ? [...target] : { ...target };
+  Object.keys(src).forEach((k) => {
+    const tv = target[k];
+    const sv = src[k];
+    if (sv && typeof sv === 'object' && !Array.isArray(sv) && tv && typeof tv === 'object' && !Array.isArray(tv)) {
+      out[k] = deepMerge(tv, sv);
+    } else if (sv !== undefined) {
+      out[k] = sv;
+    }
+  });
+  return out;
+}
 
-const esc = s => String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-const formatRp = n => 'Rp ' + (Number.isFinite(Number(n)) ? Math.round(Number(n)) : 0).toLocaleString('id-ID');
-const loadJson = (k, fb) => { try { return JSON.parse(localStorage.getItem(k)||'null') ?? fb; } catch { return fb; } };
-const isCloudEnabled = () => Boolean(APPS_SCRIPT_URL && /^https:\/\//i.test(APPS_SCRIPT_URL.trim()));
+function saveState() {
+  try {
+    localStorage.setItem(CONFIG.STORAGE_KEY, JSON.stringify(state));
+    localStorage.setItem('bf_lang', state.lang);
+    localStorage.setItem('bf_theme', state.theme);
+  } catch (_) {}
+}
 
-function normalizePhone(p) {
-  let d = String(p || '').replace(/\D/g, '');
+// ---------------- HELPERS ----------------
+function t(key) {
+  return (I18N[state.lang] && I18N[state.lang][key]) || I18N.en[key] || key;
+}
+function esc(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+function formatRp(num) {
+  const n = Math.max(0, Math.round(Number(num) || 0));
+  return 'Rp ' + n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
+function normalizePhone(raw) {
+  let d = String(raw || '').replace(/\D/g, '');
   if (d.startsWith('0')) d = '62' + d.slice(1);
   else if (d.startsWith('8')) d = '62' + d;
   return d;
 }
-
-function openOfficialWhatsApp(msg) {
-  window.location.href = `https://api.whatsapp.com/send?phone=${WHATSAPP_NUMBER}&text=${encodeURIComponent(msg)}`;
+function firstNameOrFriend() {
+  const fn = (state.profile.firstName || state.checkoutDraft.recipientName || '').trim().split(/\s+/)[0];
+  return fn || (state.lang === 'id' ? 'Kak' : 'Honey Lover');
+}
+function nowTimeShort() {
+  try {
+    return new Intl.DateTimeFormat('en-GB', {
+      hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta'
+    }).format(new Date());
+  } catch (_) {
+    return new Date().toTimeString().slice(0, 5);
+  }
+}
+function todayDateShort() {
+  try {
+    return new Intl.DateTimeFormat('en-GB', {
+      day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta'
+    }).format(new Date());
+  } catch (_) {
+    return new Date().toDateString().slice(4);
+  }
+}
+function safeImgFallback(el) {
+  el.onerror = null;
+  el.src = CONFIG.LOGO_SRC;
+}
+function showToast(msg, tone = 'forest') {
+  const old = document.getElementById('bf-toast');
+  if (old) old.remove();
+  const colors = {
+    forest: 'bg-forest text-white',
+    danger: 'bg-red-700 text-white',
+    info: 'bg-stone-900 text-white'
+  };
+  const el = document.createElement('div');
+  el.id = 'bf-toast';
+  el.className = `fixed bottom-24 left-1/2 -translate-x-1/2 z-[70] px-4 py-2 rounded-full text-xs font-semibold shadow-lg max-w-[90vw] text-center transition-opacity ${colors[tone] || colors.forest}`;
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 220); }, 2600);
+}
+function openWaLink(message) {
+  const url = `https://wa.me/${CONFIG.WA_NUMBER}?text=${encodeURIComponent(message)}`;
+  window.open(url, '_blank', 'noopener,noreferrer');
 }
 
-localStorage.removeItem('bf_club');
-const savedPromo = (localStorage.getItem('bf_promo')||'').trim().toUpperCase();
-const legacyUser = loadJson('bf_user', null);
-const legacyShip = loadJson('bf_shipping', {});
-
-let state = {
-  tab:'shop', filter:'all', search:'', syncing: false,
-  lang: localStorage.getItem('bf_lang') === 'id' ? 'id' : 'en',
-  theme: localStorage.getItem('bf_theme') === 'dark' ? 'dark' : 'light',
-  lastSyncedAt: localStorage.getItem('bf_last_sync') || '',
-  bag: loadJson('bf_bag', []),
-  promoCode: PROMO_CODES[savedPromo] ? savedPromo : null,
-  profile: Object.assign({
-    firstName: legacyUser?.name ? legacyUser.name.split(' ')[0] : '',
-    lastName: legacyUser?.name ? legacyUser.name.split(' ').slice(1).join(' ') : '',
-    email: legacyUser?.email || '', phone: legacyShip?.phone || '', address: legacyShip?.address || '',
-    avatar: legacyUser?.picture || '', googleVerified: Boolean(legacyUser?.email)
-  }, loadJson('bf_profile', {})),
-  member: loadJson('bf_member', null),
-  orders: loadJson('bf_orders', []).filter(o => o && typeof o.total === 'number' && !Number.isNaN(o.total)),
-  recycleHistory: loadJson('bf_recycle_history', []),
-  courier:'jnt', payment: PAYMENTS[0],
-  customBox: {style:'black',jar1:'Red Honey 280g',jar2:'Black Honey 280g',note:''},
-  corpQuote: {pkg:'Matte Black Duo Box',qty:'25–49 boxes',company:'',date:'',branding:'Custom Logo Card & Sleeve'},
-  recycle: {g900:0,g460:0,g280:0,pet:0,reward:'Red Honey 140g',photos:[],files:[]}
-};
-
-const t = key => (I18N[state.lang] && I18N[state.lang][key]) || I18N.en[key] || key;
-const pName = p => state.lang === 'id' && p.nameId ? p.nameId : p.name;
-const pNectar = p => state.lang === 'id' && p.nectarId ? p.nectarId : p.nectar;
-const pDesc = p => state.lang === 'id' && p.descId ? p.descId : p.desc;
-
-const getFullName = () => `${state.profile.firstName||''} ${state.profile.lastName||''}`.trim() || 'Baduy Forest Member';
-const generateMemberNo = () => `BFH-${Math.floor(1000+Math.random()*9000)}-${Math.floor(1000+Math.random()*9000)}`;
-const getActivePromo = () => (state.promoCode ? PROMO_CODES[state.promoCode] || null : null);
-
-function saveState() {
-  localStorage.setItem('bf_lang', state.lang);
-  localStorage.setItem('bf_theme', state.theme);
-  localStorage.setItem('bf_bag', JSON.stringify(state.bag));
-  state.promoCode ? localStorage.setItem('bf_promo', state.promoCode) : localStorage.removeItem('bf_promo');
-  localStorage.setItem('bf_profile', JSON.stringify(state.profile));
-  state.member ? localStorage.setItem('bf_member', JSON.stringify(state.member)) : localStorage.removeItem('bf_member');
-  localStorage.setItem('bf_orders', JSON.stringify(state.orders));
-  localStorage.setItem('bf_recycle_history', JSON.stringify(state.recycleHistory));
+// ---------------- APPS SCRIPT API CLIENT (CORS-safe text/plain POST) ----------------
+async function apiGet(params) {
+  const qs = new URLSearchParams(params).toString();
+  const res = await fetch(`${CONFIG.APPS_SCRIPT_URL}?${qs}`, { method: 'GET', cache: 'no-store' });
+  if (!res.ok) throw new Error('Network error (' + res.status + ')');
+  return res.json();
+}
+async function apiPost(payload) {
+  const res = await fetch(CONFIG.APPS_SCRIPT_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(payload)
+  });
+  if (!res.ok) throw new Error('Network error (' + res.status + ')');
+  return res.json();
 }
 
-function injectThemeStyles() {
-  if (document.getElementById('bf-theme-css')) return;
-  const style = document.createElement('style');
-  style.id = 'bf-theme-css';
-  style.textContent = `
-    html[data-theme="dark"], html[data-theme="dark"] body {
-      background-color: #111714 !important;
-      color: #F2EFE9 !important;
-      color-scheme: dark;
-    }
-    html[data-theme="dark"] header,
-    html[data-theme="dark"] nav {
-      background-color: rgba(20, 28, 24, 0.94) !important;
-      border-color: #29362F !important;
-    }
-    html[data-theme="dark"] .bg-white {
-      background-color: #18211D !important;
-    }
-    html[data-theme="dark"] .bg-stone-50 {
-      background-color: #202B26 !important;
-    }
-    html[data-theme="dark"] .bg-stone-100,
-    html[data-theme="dark"] .bg-stone-200 {
-      background-color: #26332D !important;
-    }
-    html[data-theme="dark"] .text-stone-900,
-    html[data-theme="dark"] .text-stone-800 {
-      color: #F2EFE9 !important;
-    }
-    html[data-theme="dark"] .text-stone-700,
-    html[data-theme="dark"] .text-stone-600 {
-      color: #CBD2CD !important;
-    }
-    html[data-theme="dark"] .text-stone-500,
-    html[data-theme="dark"] .text-stone-400 {
-      color: #93A098 !important;
-    }
-    html[data-theme="dark"] [class*="border-stone-"],
-    html[data-theme="dark"] .divide-stone-100 > :not([hidden]) ~ :not([hidden]) {
-      border-color: #2A3831 !important;
-    }
-    html[data-theme="dark"] .text-forest {
-      color: #7ED4A2 !important;
-    }
-    html[data-theme="dark"] [class*="bg-emerald-50"],
-    html[data-theme="dark"] .bg-emerald-100 {
-      background-color: #1D382B !important;
-    }
-    html[data-theme="dark"] [class*="bg-amber-50"],
-    html[data-theme="dark"] [class*="bg-amber-100"] {
-      background-color: #2E2718 !important;
-      border-color: #4D3F22 !important;
-    }
-    html[data-theme="dark"] .text-amber-950,
-    html[data-theme="dark"] .text-amber-900,
-    html[data-theme="dark"] .text-amber-800 {
-      color: #F3D58D !important;
-    }
-    html[data-theme="dark"] input,
-    html[data-theme="dark"] select,
-    html[data-theme="dark"] textarea {
-      background-color: #202B26 !important;
-      color: #F2EFE9 !important;
-      border-color: #32423A !important;
-    }
-    html[data-theme="dark"] input::placeholder,
-    html[data-theme="dark"] textarea::placeholder {
-      color: #829088 !important;
-    }
-    html[data-theme="dark"] .hover\\:bg-stone-50:hover {
-      background-color: #212D27 !important;
-    }
-  `;
-  document.head.appendChild(style);
+function getIdentifiers() {
+  return {
+    email: (state.profile.email || '').trim().toLowerCase(),
+    phone: normalizePhone(state.profile.phone || state.checkoutDraft.recipientPhone || ''),
+    cardNo: (state.member.cardNo || '').trim().toUpperCase()
+  };
 }
 
-function applyThemeAndLang() {
+async function syncFromCloud(silent = true) {
+  const ids = getIdentifiers();
+  if (!ids.email && !ids.phone && !ids.cardNo) return { ok: false, skipped: true };
+  state.sync.status = 'syncing';
+  try {
+    const data = await apiGet({ action: 'sync', ...ids });
+    if (!data || !data.ok) throw new Error(data?.error || 'Sync failed');
+
+    if (data.member) {
+      const m = data.member;
+      state.profile.email = m.email || state.profile.email;
+      state.profile.phone = m.phone || state.profile.phone;
+      state.profile.firstName = m.firstName || state.profile.firstName;
+      state.profile.lastName = m.lastName || state.profile.lastName;
+      state.profile.address = m.address || state.profile.address;
+      state.profile.avatar = m.avatar || state.profile.avatar;
+      state.profile.emailVerified = Boolean(m.emailVerified || state.profile.emailVerified);
+      state.profile.phoneVerified = Boolean(m.phoneVerified);
+      state.profile.waVerifyCode = m.waVerifyCode || state.profile.waVerifyCode;
+      if (m.cardNo) state.member.cardNo = m.cardNo;
+      if (m.joinedDate) state.member.joinedDate = m.joinedDate;
+    }
+
+    if (Array.isArray(data.orders)) {
+      // Merge cloud orders (source of truth for status/timeline) + preserve unsynced local orders
+      const cloudIds = new Set(data.orders.map((o) => String(o.id).toUpperCase()));
+      const localOnly = state.orders.filter((o) => o.localPending && !cloudIds.has(String(o.id).toUpperCase()));
+      state.orders = [...localOnly, ...data.orders];
+    }
+
+    if (Array.isArray(data.recycleClaims)) state.recycleClaims = data.recycleClaims;
+    if (Array.isArray(data.myPromos)) {
+      state.myPromos = data.myPromos;
+      // Clear activePromo if server says it was already used/deactivated
+      if (state.activePromo) {
+        const stillValid = data.myPromos.some((p) => p.code.toUpperCase() === state.activePromo.code.toUpperCase());
+        if (!stillValid) state.activePromo = null;
+      }
+    }
+
+    state.sync.status = 'ok';
+    state.sync.lastSyncedAt = `${todayDateShort()}, ${nowTimeShort()} WIB`;
+    saveState();
+    rerenderCurrentView();
+    if (!silent) showToast(state.lang === 'id' ? 'Data berhasil disinkronkan!' : 'Synced with cloud!');
+    return { ok: true, data };
+  } catch (err) {
+    state.sync.status = 'error';
+    saveState();
+    if (!silent) showToast((state.lang === 'id' ? 'Gagal sinkron: ' : 'Sync error: ') + err.message, 'danger');
+    return { ok: false, error: err.message };
+  }
+}
+
+// ---------------- THEME, LANG & HEADER CONTROLS ----------------
+function applyTheme(theme) {
+  state.theme = theme === 'dark' ? 'dark' : 'light';
   document.documentElement.dataset.theme = state.theme;
-  document.documentElement.lang = state.lang;
-  renderHeaderControls();
-  updateStaticTranslations();
+  const meta = document.getElementById('meta-theme-color');
+  if (meta) meta.setAttribute('content', state.theme === 'dark' ? '#141C18' : '#1E4330');
+  const iconBtn = document.getElementById('bf-theme-btn');
+  if (iconBtn) iconBtn.innerHTML = state.theme === 'dark' ? '☀️' : '🌙';
+  saveState();
 }
 
 function toggleTheme() {
-  state.theme = state.theme === 'dark' ? 'light' : 'dark';
-  saveState();
-  applyThemeAndLang();
-  showToast(state.theme === 'dark'
-    ? (state.lang === 'id' ? 'Mode Gelap Nyaman di Mata Aktif' : 'Eye-Comfort Dark Mode On')
-    : (state.lang === 'id' ? 'Mode Terang Aktif' : 'Light Mode On'));
-  }
-
-function setLanguage(lang) {
-  state.lang = lang === 'id' ? 'id' : 'en';
-  saveState();
-  applyThemeAndLang();
-  if (state.tab === 'shop') renderShop();
-  if (state.tab === 'hampers') renderHampers();
-  if (state.tab === 'club') renderClub();
-  if (state.tab === 'account') renderAccount();
-  if (!document.getElementById('bag-modal')?.classList.contains('hidden')) renderBagModal();
-  showToast(state.lang === 'id' ? 'Bahasa diubah ke Bahasa Indonesia' : 'Language switched to English');
+  applyTheme(state.theme === 'dark' ? 'light' : 'dark');
 }
 
-function renderHeaderControls() {
-  const header = document.querySelector('header');
+function setLang(lang) {
+  state.lang = lang === 'id' ? 'id' : 'en';
+  document.documentElement.lang = state.lang;
+  saveState();
+  applyStaticTranslations();
+  injectHeaderControls();
+  rerenderCurrentView();
+}
+
+function injectHeaderControls() {
+  const header = document.getElementById('app-header');
   if (!header) return;
-  const bagBtn = document.getElementById('bag-count')?.closest('button');
+  const bagBtn = header.querySelector('button[onclick="openBagModal()"]');
   if (!bagBtn) return;
 
-  let ctrlWrap = document.getElementById('bf-header-controls');
-  if (!ctrlWrap) {
-    ctrlWrap = document.createElement('div');
-    ctrlWrap.id = 'bf-header-controls';
-    ctrlWrap.className = 'flex items-center gap-1 ml-auto mr-1.5 shrink-0';
-    bagBtn.parentNode.insertBefore(ctrlWrap, bagBtn);
+  let wrap = document.getElementById('bf-header-controls');
+  if (!wrap) {
+    wrap = document.createElement('div');
+    wrap.id = 'bf-header-controls';
+    wrap.className = 'flex items-center gap-1.5 ml-auto shrink-0';
+    header.insertBefore(wrap, bagBtn);
   }
-
-  const isDark = state.theme === 'dark';
-  ctrlWrap.innerHTML = `
+  const enCls = state.lang === 'en' ? 'bg-forest text-white' : 'text-stone-500';
+  const idCls = state.lang === 'id' ? 'bg-forest text-white' : 'text-stone-500';
+  wrap.innerHTML = `
     <div class="flex items-center rounded-full border border-stone-200 bg-stone-50 p-0.5 text-[10px] font-bold">
-      <button type="button" onclick="setLanguage('en')" class="px-1.5 py-0.5 rounded-full transition ${state.lang==='en'?'bg-forest text-white':'text-stone-500'}">EN</button>
-      <button type="button" onclick="setLanguage('id')" class="px-1.5 py-0.5 rounded-full transition ${state.lang==='id'?'bg-forest text-white':'text-stone-500'}">ID</button>
+      <button type="button" onclick="setLang('en')" class="px-2 py-0.5 rounded-full transition ${enCls}">EN</button>
+      <button type="button" onclick="setLang('id')" class="px-2 py-0.5 rounded-full transition ${idCls}">ID</button>
     </div>
-    <button type="button" onclick="toggleTheme()" aria-label="Toggle theme" title="${isDark?'Light Mode':'Dark Mode'}"
-      class="w-7 h-7 rounded-full border border-stone-200 bg-stone-50 flex items-center justify-center text-xs shadow-xs active:scale-90 transition">
-      ${isDark ? '☀️' : '🌙'}
+    <button id="bf-theme-btn" type="button" onclick="toggleTheme()" aria-label="Toggle dark mode"
+      class="w-7 h-7 rounded-full border border-stone-200 bg-stone-50 flex items-center justify-center text-xs active:scale-95 transition">
+      ${state.theme === 'dark' ? '☀️' : '🌙'}
     </button>
   `;
 }
 
-function updateStaticTranslations() {
-  const search = document.getElementById('search-input');
-  if (search) search.placeholder = t('searchPlaceholder');
+function applyStaticTranslations() {
+  const bagBtnSpan = document.querySelector('header button[onclick="openBagModal()"] > span');
+  if (bagBtnSpan) bagBtnSpan.textContent = t('bag');
 
-  const filterMap = { all: 'filterAll', black: 'filterBlack', red: 'filterRed', glass: 'filterGlass' };
-  document.querySelectorAll('.filter-pill').forEach(btn => {
-    const k = filterMap[btn.dataset.filter];
-    if (k) btn.textContent = t(k);
+  const searchEl = document.getElementById('search-input');
+  if (searchEl) searchEl.placeholder = t('search_ph');
+
+  const banner = document.querySelector('#view-shop .bg-forest');
+  if (banner) {
+    const kicker = banner.querySelector('span');
+    const h2 = banner.querySelector('h2');
+    const p = banner.querySelector('p');
+    const btn = banner.querySelector('button');
+    if (kicker) kicker.textContent = t('club_kicker');
+    if (h2) h2.textContent = t('club_banner_t');
+    if (p) p.textContent = t('club_banner_s');
+    if (btn) btn.textContent = t('join_btn');
+  }
+
+  document.querySelectorAll('.filter-pill').forEach((btn) => {
+    const f = btn.dataset.filter;
+    if (f === 'all') btn.textContent = t('f_all');
+    if (f === 'black') btn.textContent = t('f_black');
+    if (f === 'red') btn.textContent = t('f_red');
+    if (f === 'glass') btn.textContent = t('f_glass');
   });
 
-  const navMap = { shop: 'navShop', hampers: 'navHampers', club: 'navClub', account: 'navAccount' };
-  document.querySelectorAll('.nav-btn').forEach(btn => {
-    const k = navMap[btn.dataset.tab];
-    if (!k) return;
-    const span = btn.querySelector('span');
-    if (span) span.textContent = t(k);
-    else {
-      for (const node of btn.childNodes) {
-        if (node.nodeType === Node.TEXT_NODE && node.textContent.trim()) {
-          node.textContent = t(k);
-          break;
-        }
-      }
-    }
+  const navLabels = { shop: 'nav_shop', hampers: 'nav_hampers', club: 'nav_club', account: 'nav_account' };
+  Object.keys(navLabels).forEach((tab) => {
+    const span = document.querySelector(`.nav-btn[data-tab="${tab}"] span`);
+    if (span) span.textContent = t(navLabels[tab]);
   });
 
-const bagBtn = document.getElementById('bag-count')?.closest('button');
-  if (bagBtn) {
-    bagBtn.querySelectorAll('*').forEach(el => {
-      if (el.id !== 'bag-count' && el.children.length === 0 && /^(Bag|Tas)$/i.test(el.textContent.trim())) {
-        el.textContent = t('bag');
-      }
-    });
-    for (const node of bagBtn.childNodes) {
-      if (node.nodeType === Node.TEXT_NODE && node.textContent.trim()) {
-        node.textContent = ` ${t('bag')} `;
-        break;
-      }
-    }
-  }
+  const hH1 = document.querySelector('#view-hampers h1');
+  const hP = document.querySelector('#view-hampers p');
+  if (hH1) hH1.textContent = t('hampers_title');
+  if (hP) hP.textContent = t('hampers_sub');
 
-  const shopView = document.getElementById('view-shop');
-  if (shopView) {
-    shopView.querySelectorAll('h2, h3, p, span, button').forEach(el => {
-      if (el.children.length > 0) return;
-      const txt = el.textContent.trim();
-      if (txt === 'Save up to 20% + Free Delivery' || txt === 'Hemat hingga 20% + Gratis Ongkir') el.textContent = t('shopBannerTitle');
-      if (txt === 'Tap to activate your member tier' || txt === 'Ketuk untuk aktifkan tier member Anda') el.textContent = t('shopBannerSub');
-      if (txt === 'Join →' || txt === 'Gabung →') el.textContent = t('shopBannerBtn');
-    });
-  }
+  const cH1 = document.querySelector('#view-club h1');
+  const cP = document.querySelector('#view-club p');
+  if (cH1) cH1.textContent = t('club_title');
+  if (cP) cP.textContent = t('club_sub');
 
-  const clubView = document.getElementById('view-club');
-  if (clubView) {
-    clubView.querySelectorAll('p').forEach(el => {
-      const txt = el.textContent.trim();
-      if (txt === 'Instant storewide discounts & bottle refill rewards.' || txt === 'Diskon langsung semua produk & hadiah isi ulang botol.') {
-        el.textContent = t('clubSub');
-      }
-    });
-  }
-
-  const accountView = document.getElementById('view-account');
-  if (accountView) {
-    const h1 = accountView.querySelector('h1, h2');
-    if (h1 && (h1.textContent.trim() === 'Account' || h1.textContent.trim() === 'Akun')) {
-      h1.textContent = t('accountHeading');
-    }
-  }
+  const aH1 = document.querySelector('#view-account h1');
+  if (aH1) aH1.textContent = t('account_title');
 }
 
-function parseDiscountAmount(o) {
-  if (typeof o.discountAmount === 'number' && !Number.isNaN(o.discountAmount)) return o.discountAmount;
-  const m = String(o.discountText || '').match(/Rp\s*([\d.]+)/i);
-  if (m) return Number(m[1].replace(/\./g, '')) || 0;
-  return 0;
-}
-
-function getLoyaltyStats() {
-  const validOrders = Array.isArray(state.orders) ? state.orders : [];
-  const totalOrders = validOrders.length;
-  const totalSpend = validOrders.reduce((s, o) => s + (Number(o.total) || 0), 0);
-  const totalSaved = validOrders.reduce((s, o) => s + parseDiscountAmount(o), 0);
-
-  let earnedTier = CLUB_TIERS[0];
-  if (totalSpend >= TIER_THRESHOLDS.royal) earnedTier = CLUB_TIERS[2];
-  else if (totalSpend >= TIER_THRESHOLDS.guardian) earnedTier = CLUB_TIERS[1];
-
-  const activePromo = getActivePromo();
-  const activeDiscount = activePromo ? activePromo.discount : 0;
-
-  let nextTier = null;
-  let remainingSpend = 0;
-  let progressPct = 100;
-
-  if (totalSpend < TIER_THRESHOLDS.guardian && activeDiscount < 15) {
-    nextTier = CLUB_TIERS[1];
-    remainingSpend = TIER_THRESHOLDS.guardian - totalSpend;
-    progressPct = Math.min(100, Math.round((totalSpend / TIER_THRESHOLDS.guardian) * 100));
-  } else if (totalSpend < TIER_THRESHOLDS.royal && activeDiscount < 20) {
-    nextTier = CLUB_TIERS[2];
-    remainingSpend = TIER_THRESHOLDS.royal - totalSpend;
-    progressPct = Math.min(100, Math.round((totalSpend / TIER_THRESHOLDS.royal) * 100));
-  }
-
-  return { totalOrders, totalSpend, totalSaved, earnedTier, nextTier, remainingSpend, progressPct };
-}
-
-function evaluateAutoTierUpgrade(notify = false) {
-  const { totalSpend } = getLoyaltyStats();
-  const currentPromo = getActivePromo();
-  const currentDiscount = currentPromo ? currentPromo.discount : 0;
-
-  let upgradedCode = null;
-  if (totalSpend >= TIER_THRESHOLDS.royal && currentDiscount < 20) {
-    upgradedCode = 'RUBFH20';
-  } else if (totalSpend >= TIER_THRESHOLDS.guardian && currentDiscount < 15) {
-    upgradedCode = 'REDBLACK15';
-  }
-
-  if (upgradedCode) {
-    state.promoCode = upgradedCode;
-    saveState();
-    syncProfileToCloud();
-    if (notify) {
-      const p = PROMO_CODES[upgradedCode];
-      showToast(state.lang === 'id'
-        ? `Selamat! Tier naik otomatis ke ${p.label} (${p.discount}% OFF + Gratis Ongkir)!`
-        : `Tier Upgraded! ${p.label} (${p.discount}% OFF + Free Delivery) unlocked!`);
-    }
-    return true;
-  }
-  return false;
-}
-
-async function pushToCloud(payload) {
-  if (!isCloudEnabled()) return false;
-  try {
-    const res = await fetch(APPS_SCRIPT_URL.trim(), {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(payload)
-    });
-    const data = await res.json();
-    if (data?.ok) {
-      state.lastSyncedAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      localStorage.setItem('bf_last_sync', state.lastSyncedAt);
-      return true;
-    }
-  } catch (e) { console.warn('Cloud push error:', e); }
-  return false;
-}
-
-function syncProfileToCloud() {
-  if (!isCloudEnabled()) return;
-  if (!state.profile.email && !state.profile.phone && !state.member?.cardNo) return;
-  pushToCloud({
-    action: 'upsertMember',
-    profile: state.profile,
-    member: state.member,
-    promoCode: state.promoCode || ''
-  });
-}
-
-async function syncFromCloud({ manual = false, lookupKey = '' } = {}) {
-  if (!isCloudEnabled()) {
-    if (manual) showToast('Add your Google Apps Script URL in app.js first');
-    return;
-  }
-  const cleanLookup = String(lookupKey || '').trim();
-  let email = state.profile.email || '';
-  let phone = state.profile.phone || '';
-  let cardNo = state.member?.cardNo || '';
-
-  if (cleanLookup) {
-    if (cleanLookup.includes('@')) email = cleanLookup.toLowerCase();
-    else if (cleanLookup.toUpperCase().startsWith('BFH-')) cardNo = cleanLookup.toUpperCase();
-    else phone = cleanLookup;
-  }
-
-  if (!email && !phone && !cardNo) {
-    if (manual) showToast(state.lang === 'id' ? 'Masuk dengan Google atau masukkan WhatsApp / No. Kartu' : 'Sign in with Google or enter WhatsApp / Card No. to sync');
-    return;
-  }
-
-  state.syncing = true;
-  if (state.tab === 'account') renderAccount();
-
-  try {
-    const qs = new URLSearchParams({ action: 'sync', email, phone: normalizePhone(phone), cardNo });
-    const res = await fetch(`${APPS_SCRIPT_URL.trim()}?${qs.toString()}`);
-    const data = await res.json();
-
-    if (data?.ok) {
-      let restoredSomething = false;
-
-      if (data.member) {
-        const m = data.member;
-        if (!state.profile.firstName && m.firstName) state.profile.firstName = m.firstName;
-        if (!state.profile.lastName && m.lastName) state.profile.lastName = m.lastName;
-        if (!state.profile.email && m.email) state.profile.email = m.email;
-        if (!state.profile.phone && m.phone) state.profile.phone = m.phone;
-        if (!state.profile.address && m.address) state.profile.address = m.address;
-        if (!state.profile.avatar && m.avatar) state.profile.avatar = m.avatar;
-        if (!state.member && m.cardNo) {
-          state.member = { cardNo: m.cardNo, joinedDate: m.joinedDate || 'Member' };
-        }
-        if (!state.promoCode && m.promoCode && PROMO_CODES[m.promoCode]) {
-          state.promoCode = m.promoCode;
-        }
-        restoredSomething = true;
-      }
-
-      if (Array.isArray(data.orders) && data.orders.length) {
-        const localMap = new Map(state.orders.map(o => [o.id, o]));
-        data.orders.forEach(co => {
-          const ex = localMap.get(co.id);
-          if (ex) {
-            if (co.status === 'otw' || co.resi) {
-              ex.status = co.status || ex.status;
-              if (co.resi) ex.resi = co.resi;
-            }
-          } else {
-            localMap.set(co.id, co);
-            restoredSomething = true;
-          }
-        });
-        state.orders = Array.from(localMap.values());
-      }
-
-      evaluateAutoTierUpgrade(false);
-      saveState();
-      syncProfileToCloud();
-      state.lastSyncedAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      localStorage.setItem('bf_last_sync', state.lastSyncedAt);
-
-      if (manual) {
-        showToast(restoredSomething || data.member
-          ? (state.lang === 'id' ? 'Tersinkronisasi dengan Google Sheets!' : 'Synced with Google Sheets!')
-          : (state.lang === 'id' ? 'Akun terhubung & dicadangkan ke Google Sheets' : 'Account connected & backed up to Google Sheets'));
-      }
-    } else if (manual) {
-      showToast('Could not reach Google Sheets. Check Web App deployment.');
-    }
-  } catch (err) {
-    if (manual) showToast('Sync failed — check internet connection');
-  } finally {
-    state.syncing = false;
-    if (state.tab === 'club') renderClub();
-    if (state.tab === 'account') renderAccount();
-  }
-                                  }
-
-function loadGoogleScript() {
-  if (document.getElementById('google-gis')) return;
-  const s = document.createElement('script');
-  s.id = 'google-gis'; s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.defer = true;
-  s.onload = () => { if (state.tab === 'account') renderGoogleButton(); };
-  document.head.appendChild(s);
-}
-
-function handleGoogleCredential(res) {
-  try {
-    const b64 = res.credential.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');
-    const p = JSON.parse(decodeURIComponent(atob(b64).split('').map(c => '%'+('00'+c.charCodeAt(0).toString(16)).slice(-2)).join('')));
-    const parts = (p.name||'').trim().split(' ');
-    if (!state.profile.firstName) state.profile.firstName = parts[0] || 'Member';
-    if (!state.profile.lastName) state.profile.lastName = parts.slice(1).join(' ');
-    state.profile.email = p.email || state.profile.email;
-    if (!state.profile.avatar && p.picture) state.profile.avatar = p.picture;
-    state.profile.googleVerified = true;
-    saveState(); renderAccount();
-    showToast(`Signed in as ${getFullName()} — syncing...`);
-    syncFromCloud({ manual: true });
-  } catch { showToast('Google sign-in failed. Please try again.'); }
-}
-
-function renderGoogleButton() {
-  const wrap = document.getElementById('google-btn-wrap');
-  if (!wrap || !GOOGLE_CLIENT_ID || !window.google?.accounts?.id) return;
-  wrap.innerHTML = '';
-  google.accounts.id.initialize({client_id: GOOGLE_CLIENT_ID, callback: handleGoogleCredential});
-  google.accounts.id.renderButton(wrap, {theme:'outline',size:'large',shape:'pill',width:280});
-}
-
-function signOutGoogle() {
-  if (window.google?.accounts?.id) google.accounts.id.disableAutoSelect();
-  state.profile.googleVerified = false; state.profile.email = '';
-  saveState(); renderAccount();
-  showToast(state.lang === 'id' ? 'Keluar dari akun Google' : 'Signed out of Google account');
-      }
-
-function handleAvatarUpload(input) {
-  const file = input.files?.[0]; if (!file) return;
-  const r = new FileReader();
-  r.onload = e => {
-    const img = new Image();
-    img.onload = () => {
-      const c = document.createElement('canvas'); c.width = 160; c.height = 160;
-      const min = Math.min(img.width, img.height);
-      c.getContext('2d').drawImage(img,(img.width-min)/2,(img.height-min)/2,min,min,0,0,160,160);
-      state.profile.avatar = c.toDataURL('image/jpeg',0.78);
-      saveState(); syncProfileToCloud();
-      const prev = document.getElementById('edit-avatar-preview'); if (prev) prev.src = state.profile.avatar;
-      showToast(state.lang === 'id' ? 'Foto profil diperbarui' : 'Profile photo updated & synced');
-    };
-    img.src = e.target.result;
-  };
-  r.readAsDataURL(file);
-}
-
-function applyPromoCode(raw, src='club') {
-  const promo = PROMO_CODES[String(raw||'').trim().toUpperCase()];
-  if (!promo) return showToast(state.lang === 'id' ? 'Kode promo tidak valid' : 'Invalid or expired promo code');
-  state.promoCode = promo.code; saveState(); syncProfileToCloud();
-  if (src === 'bag') renderBagModal();
-  if (state.tab === 'club') renderClub();
-  showToast(`${promo.code} (${promo.discount}% OFF) ${state.lang === 'id' ? 'aktif!' : 'applied!'}`);
-}
-
-function removePromoCode(src='club') {
-  state.promoCode = null; saveState(); syncProfileToCloud();
-  if (src === 'bag') renderBagModal();
-  if (state.tab === 'club') renderClub();
-  showToast(state.lang === 'id' ? 'Kode promo dihapus' : 'Promo code removed');
-}
-
-function updateBagBadge() {
-  const el = document.getElementById('bag-count');
-  if (el) el.textContent = state.bag.reduce((s,i) => s + i.qty, 0);
-}
-
-function buildOrderMessage(o) {
-  const isId = state.lang === 'id';
-  return [
-    isId ? 'Halo Baduy Forest Honey! Saya ingin konfirmasi pesanan saya:' : 'Hello Baduy Forest Honey! I would like to confirm my order:','',
-    `*Order ID:* ${o.id}`,
-    o.memberNo ? `*${isId ? 'Kartu Member' : 'Member Card'}:* ${o.memberNo}` : null,
-    o.recipientName ? `*${isId ? 'Penerima' : 'Recipient'}:* ${o.recipientName}${o.recipientPhone ? ` (${o.recipientPhone})` : ''}` : null,
-    o.customerEmail ? `*Email:* ${o.customerEmail}` : null,
-    o.address ? `*${isId ? 'Alamat Pengiriman' : 'Delivery Address'}:* ${o.address}` : null,
-    `*${isId ? 'Pesanan' : 'Items'}:* ${o.items}`,
-    o.promoCode ? `*${isId ? 'Kode Promo' : 'Promo Code'}:* ${o.promoCode} (${o.discountText})` : null,
-    `*${isId ? 'Kurir' : 'Courier'}:* ${o.courier} (${o.shippingText})`,
-    `*${isId ? 'Metode Pembayaran' : 'Payment Method'}:* ${o.payment}`,
-    `*Total:* *${formatRp(o.total)}*`,'',
-    isId ? 'Mohon infokan detail pembayaran resmi untuk menyelesaikan pesanan ini. Terima kasih!' : 'Please share your official payment details to complete this order. Thank you!'
-  ].filter(Boolean).join('\n');
-}
-
+// ---------------- NAVIGATION ----------------
 function switchTab(tab) {
+  const valid = ['shop', 'hampers', 'club', 'account', 'activity', 'settings'];
+  if (!valid.includes(tab)) tab = 'shop';
   state.tab = tab;
-  ['shop','hampers','club','account'].forEach(t => document.getElementById(`view-${t}`)?.classList.toggle('hidden', t !== tab));
-  document.querySelectorAll('.nav-btn').forEach(b => {
-    const on = b.dataset.tab === tab;
-    b.classList.toggle('text-forest', on); b.classList.toggle('font-semibold', on); b.classList.toggle('text-stone-400', !on);
+
+  valid.forEach((v) => {
+    const sec = document.getElementById(`view-${v}`);
+    if (sec) sec.classList.toggle('hidden', v !== tab);
   });
-  updateStaticTranslations();
-  if (tab === 'shop') renderShop();
-  if (tab === 'hampers') renderHampers();
-  if (tab === 'club') renderClub();
-  if (tab === 'account') renderAccount();
-  window.scrollTo({top:0,behavior:'smooth'});
+
+  // Highlight Account nav tab when viewing Activity / Settings sub-views
+  const activeNav = (tab === 'activity' || tab === 'settings') ? 'account' : tab;
+  document.querySelectorAll('.nav-btn').forEach((btn) => {
+    const isActive = btn.dataset.tab === activeNav;
+    btn.classList.toggle('text-forest', isActive);
+    btn.classList.toggle('font-semibold', isActive);
+    btn.classList.toggle('text-stone-400', !isActive);
+  });
+
+  rerenderCurrentView();
+  window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
-function openPurityHalalModal() {
-  const isId = state.lang === 'id';
-  openInfoModal(
-    isId ? 'Jaminan Teruji Lab & 100% Halal' : 'Lab-Tested Purity & 100% Halal Guarantee',
-    isId ? `
-      <div class="rounded-xl bg-emerald-50 border border-forest/20 p-3 space-y-1.5">
-        <div class="font-bold text-forest text-xs">🔬 Teruji Kemurnian Laboratorium</div>
-        <p>Seluruh batch <strong>Madu Merah</strong> & <strong>Madu Hitam</strong> Baduy Forest Honey telah melalui pengujian parameter kemurnian laboratorium (kadar air, enzim diastase, serta bebas gula tambahan/sirup sintetis).</p>
-      </div>
-      <div class="rounded-xl bg-amber-50 border border-amber-200 p-3 space-y-1.5">
-        <div class="font-bold text-amber-900 text-xs">☪ 100% Halal & Murni Alami</div>
-        <p>Dipanen secara lestari langsung dari lebah hutan liar <em>Apis dorsata</em> di kawasan hutan adat Baduy, Banten, Jawa Barat. 100% nektar bunga hutan alami tanpa pengawet, tanpa perisa, dan tanpa zat non-halal.</p>
-      </div>
-      <p><strong>Catatan Madu Mentah:</strong> Karena tidak dipanaskan (unheated) dan tidak disaring berlebihan, madu asli dapat menghasilkan gas alami maupun kristalisasi halus seiring waktu—tanda keaslian madu hutan mentah.</p>
-    ` : `
-      <div class="rounded-xl bg-emerald-50 border border-forest/20 p-3 space-y-1.5">
-        <div class="font-bold text-forest text-xs">🔬 Laboratory-Tested Purity</div>
-        <p>Every batch of Baduy Forest <strong>Red Honey</strong> and <strong>Black Honey</strong> is laboratory tested for authentic honey purity, moisture balance, and natural enzymatic integrity—guaranteed free from added sugar or syrup adulteration.</p>
-      </div>
-      <div class="rounded-xl bg-amber-50 border border-amber-200 p-3 space-y-1.5">
-        <div class="font-bold text-amber-900 text-xs">☪ 100% Halal & Wild-Harvested</div>
-        <p>Ethically harvested by traditional Baduy forest honey gatherers in Banten, West Java from wild <em>Apis dorsata</em> forest colonies. 100% pure raw forest nectar with zero additives, preservatives, or non-Halal ingredients.</p>
-      </div>
-      <p><strong>Raw Honey Note:</strong> Because our honey is completely raw and unheated, natural effervescence or fine crystallization may occur over time—a hallmark of genuine wild forest honey.</p>
-    `
-  );
+function rerenderCurrentView() {
+  updateBagCount();
+  if (state.tab === 'shop') renderShop();
+  else if (state.tab === 'hampers') renderHampers();
+  else if (state.tab === 'club' && typeof renderClub === 'function') renderClub();
+  else if (state.tab === 'account' && typeof renderAccount === 'function') renderAccount();
+  else if (state.tab === 'activity' && typeof renderActivity === 'function') renderActivity();
+  else if (state.tab === 'settings' && typeof renderSettings === 'function') renderSettings();
+}
+
+// ---------------- MODALS ----------------
+function openDetailModal(html) {
+  const modal = document.getElementById('detail-modal');
+  const body = document.getElementById('detail-modal-body');
+  if (!modal || !body) return;
+  body.innerHTML = html;
+  modal.classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+}
+function closeDetailModal() {
+  const modal = document.getElementById('detail-modal');
+  if (modal) modal.classList.add('hidden');
+  document.body.style.overflow = '';
+}
+function openBagModal() {
+  const modal = document.getElementById('bag-modal');
+  const title = document.getElementById('bag-modal-title');
+  if (!modal) return;
+  if (title) title.textContent = t('your_bag');
+  renderBagModal();
+  modal.classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+}
+function closeBagModal() {
+  const modal = document.getElementById('bag-modal');
+  if (modal) modal.classList.add('hidden');
+  document.body.style.overflow = '';
+}
+
+// ---------------- SHOP VIEW (Fixes duplicate 🔬 & shows Black 140g = Rp 55.000) ----------------
+function ensureTrustBanner() {
+  const grid = document.getElementById('product-grid');
+  if (!grid) return;
+  let banner = document.getElementById('bf-trust-banner');
+  if (!banner) {
+    banner = document.createElement('button');
+    banner.id = 'bf-trust-banner';
+    banner.type = 'button';
+    banner.onclick = () => openLabModal();
+    banner.className = 'w-full rounded-2xl border border-stone-200 bg-white px-3 py-2.5 flex items-center gap-2.5 shadow-xs text-left active:scale-[0.99] transition';
+    grid.parentNode.insertBefore(banner, grid);
+  }
+  // Single microscope icon inside circle; NO duplicate emoji in heading!
+  banner.innerHTML = `
+    <span class="w-9 h-9 rounded-full bg-emerald-50 flex items-center justify-center text-base shrink-0" aria-hidden="true">🔬</span>
+    <span class="min-w-0 flex-1">
+      <span class="block text-xs font-semibold text-stone-900 truncate">${esc(t('lab_title'))}</span>
+      <span class="block text-[10px] text-stone-500 truncate">${esc(t('lab_sub'))}</span>
+    </span>
+    <span class="text-[11px] font-semibold text-forest shrink-0">${esc(t('details'))}</span>
+  `;
 }
 
 function renderShop() {
-  const grid = document.getElementById('product-grid'); if (!grid) return;
+  ensureTrustBanner();
+  const grid = document.getElementById('product-grid');
+  if (!grid) return;
 
-  let trustBanner = document.getElementById('bf-trust-banner');
-  if (!trustBanner) {
-    trustBanner = document.createElement('div');
-    trustBanner.id = 'bf-trust-banner';
-    trustBanner.className = 'mb-3';
-    grid.parentNode.insertBefore(trustBanner, grid);
-  }
-  trustBanner.innerHTML = `
-    <div onclick="openPurityHalalModal()" class="bg-white rounded-2xl border border-stone-200 px-3.5 py-2.5 flex items-center justify-between gap-2 shadow-xs cursor-pointer active:scale-[0.99] transition">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-8 h-8 rounded-full bg-emerald-50 text-forest flex items-center justify-center text-sm shrink-0">🔬</div>
-        <div class="min-w-0">
-          <div class="text-xs font-bold text-stone-900 truncate">🔬 ${t('trustTitle')} • ☪</div>
-          <div class="text-[11px] text-stone-500 truncate">${t('trustSub')}</div>
-        </div>
-      </div>
-      <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-forest text-[11px] font-semibold shrink-0">${t('trustBtn')}</span>
-    </div>
-  `;
+  // Update active pill styling
+  document.querySelectorAll('.filter-pill').forEach((btn) => {
+    const active = btn.dataset.filter === state.filter;
+    btn.classList.toggle('bg-forest', active);
+    btn.classList.toggle('text-white', active);
+    btn.classList.toggle('bg-white', !active);
+    btn.classList.toggle('text-stone-700', !active);
+  });
 
-  const q = state.search.trim().toLowerCase();
-  const list = PRODUCTS.filter(p => (state.filter === 'all' || (state.filter === 'black' && p.flavor === 'Black') || (state.filter === 'red' && p.flavor === 'Red') || (state.filter === 'glass' && p.packaging === 'Glass')) && (!q || p.name.toLowerCase().includes(q) || p.nameId.toLowerCase().includes(q) || p.nectar.toLowerCase().includes(q) || p.weight.toLowerCase().includes(q)));
-  grid.innerHTML = list.length ? list.map(p => `
-    <div class="bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden flex flex-col justify-between">
-      <div onclick="openProductModal('${p.id}')" class="cursor-pointer">
-        <div class="relative aspect-[4/5] w-full bg-stone-900 overflow-hidden">
-          <img src="${p.image}" alt="${esc(pName(p))}" loading="lazy" class="w-full h-full object-cover object-top" />
-          <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold text-white ${p.flavor==='Red'?'bg-amber-800/90':'bg-forest/90'}">${state.lang==='id'?(p.flavor==='Red'?'Merah':'Hitam'):p.flavor}</span>
-          <span class="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium text-white bg-stone-900/75">${state.lang==='id'&&(p.packaging==='Glass')?'Kaca':p.packaging}</span>
-          <span class="absolute bottom-2 left-2 px-2 py-0.5 rounded-full text-[9px] font-bold bg-black/70 text-emerald-200 backdrop-blur-xs">✓ Lab & Halal</span>
-        </div>
-        <div class="p-3 pb-2"><h3 class="font-serif text-[16px] font-semibold text-stone-900 leading-snug">${esc(pName(p))}</h3><p class="text-[11px] text-stone-500 mt-0.5 line-clamp-1">${esc(pNectar(p))}</p></div>
+  const q = (state.search || '').trim().toLowerCase();
+  const items = PRODUCTS.filter((p) => {
+    if (state.filter === 'black' && p.type !== 'black') return false;
+    if (state.filter === 'red' && p.type !== 'red') return false;
+    if (state.filter === 'glass' && p.pack !== 'glass') return false;
+    if (!q) return true;
+    return `${p.name} ${p.type} ${p.pack} ${p.weight}g ${p.nectar_en} ${p.nectar_id}`.toLowerCase().includes(q);
+  });
+
+  if (!items.length) {
+    grid.innerHTML = `
+      <div class="col-span-2 rounded-2xl border border-stone-200 bg-white p-8 text-center">
+        <div class="text-2xl mb-1">🐝</div>
+        <p class="text-xs text-stone-500">${state.lang === 'id' ? 'Produk tidak ditemukan. Coba kata lain!' : 'No honey jars match that search.'}</p>
       </div>
-      <div class="px-3 pb-3 pt-1 flex items-center justify-between">
-        <span class="font-semibold text-[14px] text-stone-900">${formatRp(p.price)}</span>
-        <button onclick="addToBag('${p.id}','product')" class="w-9 h-9 rounded-full bg-forest text-white flex items-center justify-center shadow-sm active:scale-90 transition">+</button>
-      </div>
-    </div>`).join('') : `<div class="col-span-2 text-center py-12 text-stone-400 text-sm">${t('noMatch')} "${esc(state.search)}".</div>`;
+    `;
+    return;
 }
 
-function getCustomBoxPrice() {
-  let base = state.customBox.style === 'ivory' ? 250000 : 225000;
-  const bc = [state.customBox.jar1, state.customBox.jar2].filter(j => j.includes('Black')).length;
-  return base + (bc === 0 ? -10000 : bc === 2 ? 10000 : 0);
-}
-
-function sendCorporateQuote() {
-  const c = state.corpQuote;
-  const company = (document.getElementById('corp-company')?.value || c.company || '').trim();
-  const targetDate = (document.getElementById('corp-date')?.value || c.date || '').trim();
-  if (!company) {
-    return showToast(state.lang === 'id' ? 'Masukkan nama perusahaan / acara & kota' : 'Please enter company / event name & city');
-  }
-  c.company = company;
-  c.date = targetDate;
-  const isId = state.lang === 'id';
-  const msg = [
-    isId ? 'Halo Baduy Forest Honey! Saya ingin meminta penawaran Hampers Korporat / Grosir:' : 'Hello Baduy Forest Honey! I would like to request a Corporate / Bulk Hamper quote:', '',
-    `*${isId ? 'Perusahaan / Acara' : 'Company / Event'}:* ${company}`,
-    `*${isId ? 'Paket Hampers' : 'Hamper Package'}:* ${c.pkg}`,
-    `*${isId ? 'Estimasi Jumlah' : 'Estimated Quantity'}:* ${c.qty}`,
-    `*${isId ? 'Kustomisasi' : 'Customization'}:* ${c.branding}`,
-    targetDate ? `*${isId ? 'Target Tanggal' : 'Target Date'}:* ${targetDate}` : null, '',
-    isId ? 'Mohon infokan harga korporat terbaik dan ketersediaan stok. Terima kasih!' : 'Please share your corporate tier pricing and lead time. Thank you!'
-  ].filter(Boolean).join('\n');
-  openOfficialWhatsApp(msg);
-}
-
-function renderHampers() {
-  const el = document.getElementById('hampers-list'); if (!el) return;
-  const isIvory = state.customBox.style === 'ivory';
-  el.innerHTML = HAMPERS.map(h => `
-    <div class="bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden">
-      <div onclick="openHamperModal('${h.id}',0)" class="cursor-pointer">
-        <div class="relative aspect-[4/3] w-full bg-stone-900 overflow-hidden">
-          <img src="${h.images[0]}" alt="${esc(pName(h))}" loading="lazy" class="w-full h-full object-cover" />
-          <span class="absolute top-3 left-3 px-3 py-1 rounded-full text-xs font-semibold bg-white/95 text-forest shadow-sm">${h.badge}</span>
-          ${h.images.length > 1 ? `<span class="absolute bottom-3 right-3 px-2.5 py-1 rounded-full text-[11px] font-medium bg-stone-900/80 text-white">${h.images.length} ${t('photosTap')}</span>` : ''}
+ grid.innerHTML = items.map((p) => {
+    const nectar = state.lang === 'id' ? p.nectar_id : p.nectar_en;
+    const typeLabel = p.type === 'red' ? (state.lang === 'id' ? 'Merah' : 'Red') : (state.lang === 'id' ? 'Hitam' : 'Black');
+    const packLabel = p.pack === 'glass' ? (state.lang === 'id' ? 'Kaca' : 'Glass') : 'PET';
+    const typePillCls = p.type === 'red' ? 'bg-amber-900/80 text-amber-50' : 'bg-stone-900/80 text-white';
+    return `
+      <article class="rounded-2xl border border-stone-200 bg-white overflow-hidden shadow-xs flex flex-col">
+        <div onclick="openProductModal('${p.id}')" class="relative aspect-square bg-stone-100 cursor-pointer overflow-hidden">
+          <img src="${p.img}" alt="${esc(p.name)}" loading="lazy" onerror="safeImgFallback(this)" class="w-full h-full object-cover" />
+          <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[9px] font-bold ${typePillCls}">${typeLabel}</span>
+          <span class="absolute top-2 right-2 px-2 py-0.5 rounded-full text-[9px] font-bold bg-stone-900/75 text-white">${packLabel}</span>
+          <span class="absolute bottom-2 left-2 px-2 py-0.5 rounded-full text-[9px] font-semibold bg-emerald-950/80 text-emerald-50">✓ ${esc(t('lab_chip'))}</span>
         </div>
-        <div class="p-4 pb-2"><h3 class="font-serif text-xl font-semibold text-stone-900">${esc(pName(h))}</h3><p class="text-xs text-stone-500 mt-1.5 leading-relaxed">${esc(pDesc(h))}</p></div>
-      </div>
-      <div class="px-4 pb-4 pt-2 flex items-center justify-between">
-        <span class="font-bold text-base text-stone-900">${formatRp(h.price)}</span>
-        <button onclick="addToBag('${h.id}','hamper')" class="px-5 py-2.5 rounded-full bg-forest text-white text-xs font-semibold active:scale-95 transition">${t('addToBag')}</button>
-      </div>
-    </div>`).join('') + `
-    <div class="bg-white rounded-2xl border-2 border-forest/25 shadow-sm overflow-hidden mt-2">
-      <div class="relative aspect-[16/10] w-full bg-stone-900 overflow-hidden">
-        <img src="${isIvory ? 'h-ivory-1.jpg' : 'h-duo-classic.jpg'}" alt="Custom Duo Box" class="w-full h-full object-cover" />
-        <span class="absolute top-3 left-3 px-3 py-1 rounded-full text-xs font-semibold bg-forest text-white">${t('customBadge')}</span>
-      </div>
-      <div class="p-4 space-y-3">
-        <h3 class="font-serif text-xl font-semibold text-stone-900">${t('customTitle')}</h3>
-        <div class="grid grid-cols-2 gap-2">
-          <button type="button" onclick="state.customBox.style='black';renderHampers()" class="p-2.5 rounded-xl border text-left ${!isIvory?'border-forest bg-forest/5 text-forest font-semibold':'border-stone-200 text-stone-600'}"><div class="text-xs">${t('blackRibbon')}</div><div class="text-[11px]">${t('fromRp215')}</div></button>
-          <button type="button" onclick="state.customBox.style='ivory';renderHampers()" class="p-2.5 rounded-xl border text-left ${isIvory?'border-forest bg-forest/5 text-forest font-semibold':'border-stone-200 text-stone-600'}"><div class="text-xs">${t('ivoryRibbon')}</div><div class="text-[11px]">${t('fromRp240')}</div></button>
+        <div class="p-2.5 flex-1 flex flex-col">
+          <h3 onclick="openProductModal('${p.id}')" class="font-serif text-[16px] leading-tight font-semibold text-stone-900 cursor-pointer">${esc(p.name)}</h3>
+          <p class="text-[10px] text-stone-500 mt-0.5 line-clamp-1">${esc(nectar)}</p>
+          <div class="mt-auto pt-2.5 flex items-center justify-between gap-1">
+            <span class="text-xs font-bold text-stone-900">${formatRp(p.price)}</span>
+            <button type="button" onclick="addProductToBag('${p.id}')" aria-label="Add ${esc(p.name)}"
+              class="w-7 h-7 rounded-full bg-forest text-white text-sm font-bold flex items-center justify-center shadow-xs active:scale-90 transition">＋</button>
+          </div>
         </div>
-        <div class="grid grid-cols-2 gap-2">
-          <select onchange="state.customBox.jar1=this.value;renderHampers()" class="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs">
-            <option ${state.customBox.jar1==='Red Honey 280g'?'selected':''}>Red Honey 280g</option><option ${state.customBox.jar1==='Black Honey 280g'?'selected':''}>Black Honey 280g</option>
-          </select>
-          <select onchange="state.customBox.jar2=this.value;renderHampers()" class="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs">
-            <option ${state.customBox.jar2==='Black Honey 280g'?'selected':''}>Black Honey 280g</option><option ${state.customBox.jar2==='Red Honey 280g'?'selected':''}>Red Honey 280g</option>
-          </select>
-        </div>
-        <input type="text" maxlength="120" value="${esc(state.customBox.note)}" oninput="state.customBox.note=this.value" placeholder="${t('notePlaceholder')}" class="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs" />
-        <div class="rounded-xl bg-stone-50 border border-stone-200 p-3 text-[11px] text-stone-600 space-y-1 leading-relaxed">
-          <div class="font-bold text-stone-800 uppercase tracking-wider text-[10px]">${t('customTermsTitle')}</div>
-          <p>• ${t('customTerm1')}</p>
-          <p>• ${t('customTerm2')}</p>
-        </div>
-        <div class="flex items-center justify-between pt-1">
-          <span class="font-bold text-base">${formatRp(getCustomBoxPrice())}</span>
-          <button onclick="addCustomBoxToBag()" class="px-5 py-2.5 rounded-full bg-forest text-white text-xs font-semibold">${t('addCustomBtn')}</button>
-        </div>
-      </div>
-    </div>
-    <div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 space-y-3 mt-2">
-      <div>
-        <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-bold uppercase tracking-wider">${t('corpBadge')}</span>
-        <h3 class="font-serif text-xl font-semibold text-stone-900 mt-1.5">${t('corpTitle')}</h3>
-        <p class="text-xs text-stone-500 mt-1 leading-relaxed">${t('corpSub')}</p>
-      </div>
-      <div class="grid grid-cols-2 gap-2">
-        <div>
-          <label class="block text-[10px] font-bold uppercase text-stone-500 mb-1">${t('corpPkgLabel')}</label>
-          <select onchange="state.corpQuote.pkg=this.value" class="w-full rounded-xl border border-stone-200 bg-stone-50 px-2.5 py-2 text-xs">
-            ${HAMPERS.map(h => `<option ${state.corpQuote.pkg===h.name?'selected':''}>${esc(h.name)}</option>`).join('')}
-            <option ${state.corpQuote.pkg==='Mixed Corporate Assortment'?'selected':''}>Mixed Corporate Assortment</option>
-          </select>
-        </div>
-        <div>
-          <label class="block text-[10px] font-bold uppercase text-stone-500 mb-1">${t('corpQtyLabel')}</label>
-          <select onchange="state.corpQuote.qty=this.value" class="w-full rounded-xl border border-stone-200 bg-stone-50 px-2.5 py-2 text-xs">
-            ${['10–24 boxes','25–49 boxes','50–99 boxes','100+ boxes'].map(q => `<option ${state.corpQuote.qty===q?'selected':''}>${q}</option>`).join('')}
-          </select>
-        </div>
-      </div>
-      <div class="grid grid-cols-2 gap-2">
-        <input id="corp-company" type="text" value="${esc(state.corpQuote.company)}" oninput="state.corpQuote.company=this.value" placeholder="${t('corpCompanyPlaceholder')}" class="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs" />
-        <input id="corp-date" type="text" value="${esc(state.corpQuote.date)}" oninput="state.corpQuote.date=this.value" placeholder="${t('corpDatePlaceholder')}" class="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs" />
-      </div>
-      <select onchange="state.corpQuote.branding=this.value" class="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs">
-        <option value="Standard Baduy Forest Ribbon" ${state.corpQuote.branding==='Standard Baduy Forest Ribbon'?'selected':''}>${t('corpBrandOpt1')}</option>
-        <option value="Custom Logo Card & Sleeve" ${state.corpQuote.branding==='Custom Logo Card & Sleeve'?'selected':''}>${t('corpBrandOpt2')}</option>
-        <option value="Multi-Address VIP Delivery" ${state.corpQuote.branding==='Multi-Address VIP Delivery'?'selected':''}>${t('corpBrandOpt3')}</option>
-      </select>
-      <button type="button" onclick="sendCorporateQuote()" class="w-full py-3 rounded-xl bg-forest text-white text-xs font-semibold shadow-sm active:scale-95 transition">${t('corpQuoteBtn')}</button>
-    </div>`;
-}
-
-function addCustomBoxToBag() {
-  const isIvory = state.customBox.style === 'ivory', note = state.customBox.note.trim();
-  const id = `custom-${state.customBox.style}-${state.customBox.jar1}-${state.customBox.jar2}-${note}`;
-  const found = state.bag.find(i => i.id === id);
-  if (found) found.qty += 1;
-  else state.bag.push({id, name:`${isIvory?'Embossed Ivory Duo Box':'Matte Black Duo Box'} (${state.customBox.jar1} + ${state.customBox.jar2})${note?` • Note: "${note}"`:''}`, price:getCustomBoxPrice(), image:isIvory?'h-ivory-1.jpg':'h-duo-classic.jpg', qty:1});
-  saveState(); updateBagBadge(); showToast(`Custom Duo Box ${t('addedToBag')}`);
+      </article>
+    `;
+  }).join('');
 }
 
 function openProductModal(id) {
-  const p = PRODUCTS.find(x => x.id === id); if (!p) return;
-  document.getElementById('detail-modal-body').innerHTML = `
-    <div class="relative aspect-[4/5] max-h-80 w-full bg-stone-900 rounded-2xl overflow-hidden">
-      <img src="${p.image}" alt="${esc(pName(p))}" class="w-full h-full object-cover object-top" />
-      <button onclick="closeDetailModal()" class="absolute top-3 right-3 w-9 h-9 rounded-full bg-white/90 text-stone-800 flex items-center justify-center shadow">✕</button>
-    </div>
-    <div class="pt-4">
-      <div class="flex flex-wrap items-center gap-1.5">
-        <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${p.flavor==='Red'?'bg-amber-100 text-amber-900':'bg-emerald-100 text-forest'}">${p.flavor} • ${p.packaging} • ${p.weight}</span>
-        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-forest border border-forest/20">🔬 Lab-Tested • ☪ 100% Halal</span>
+  const p = PRODUCTS.find((x) => x.id === id);
+  if (!p) return;
+  const nectar = state.lang === 'id' ? p.nectar_id : p.nectar_en;
+  const desc = state.lang === 'id' ? p.desc_id : p.desc_en;
+  openDetailModal(`
+    <div class="space-y-3">
+      <div class="relative rounded-2xl overflow-hidden bg-stone-100 aspect-[4/3]">
+        <img src="${p.img}" alt="${esc(p.name)}" onerror="safeImgFallback(this)" class="w-full h-full object-cover" />
+        <button type="button" onclick="closeDetailModal()" class="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-black/55 text-white text-xs font-bold">✕</button>
       </div>
-      <h2 class="font-serif text-2xl font-semibold text-stone-900 mt-2">${esc(pName(p))}</h2>
-      <p class="text-xs font-medium text-stone-600 mt-0.5">${esc(pNectar(p))}</p>
-      <p class="text-sm text-stone-500 mt-2 leading-relaxed">${esc(pDesc(p))}</p>
-      <div class="mt-5 pt-3 border-t border-stone-100 flex items-center justify-between">
-        <span class="text-xl font-bold">${formatRp(p.price)}</span>
-        <button onclick="addToBag('${p.id}','product');closeDetailModal()" class="px-6 py-3 rounded-full bg-forest text-white text-sm font-semibold">${t('addToBag')}</button>
-      </div>
-    </div>`;
-  document.getElementById('detail-modal').classList.remove('hidden');
-}
-
-function openHamperModal(id, idx=0) {
-  const h = HAMPERS.find(x => x.id === id); if (!h) return;
-  const thumbs = h.images.length > 1 ? `<div class="flex gap-2 mt-3">${h.images.map((s,i) => `<button onclick="openHamperModal('${h.id}',${i})" class="w-16 h-16 rounded-xl overflow-hidden border-2 ${i===idx?'border-forest':'border-transparent opacity-60'}"><img src="${s}" class="w-full h-full object-cover" /></button>`).join('')}</div>` : '';
-  document.getElementById('detail-modal-body').innerHTML = `
-    <div class="relative aspect-[4/3] w-full bg-stone-900 rounded-2xl overflow-hidden">
-      <img src="${h.images[idx]||h.images[0]}" alt="${esc(pName(h))}" class="w-full h-full object-cover" />
-      <button onclick="closeDetailModal()" class="absolute top-3 right-3 w-9 h-9 rounded-full bg-white/90 text-stone-800 flex items-center justify-center shadow">✕</button>
-    </div>${thumbs}
-    <div class="pt-4">
-      <div class="flex flex-wrap items-center gap-1.5">
-        <span class="px-3 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-forest">${h.badge}</span>
-        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-forest border border-forest/20">🔬 Lab-Tested • ☪ 100% Halal</span>
-      </div>
-      <h2 class="font-serif text-2xl font-semibold text-stone-900 mt-2">${esc(pName(h))}</h2>
-      <p class="text-sm text-stone-500 mt-2 leading-relaxed">${esc(pDesc(h))}</p>
-      <div class="mt-5 pt-3 border-t border-stone-100 flex items-center justify-between">
-        <span class="text-xl font-bold">${formatRp(h.price)}</span>
-        <button onclick="addToBag('${h.id}','hamper');closeDetailModal()" class="px-6 py-3 rounded-full bg-forest text-white text-sm font-semibold">${t('addToBag')}</button>
-      </div>
-    </div>`;
-  document.getElementById('detail-modal').classList.remove('hidden');
-}
-
-function openInfoModal(title, htmlBody) {
-  document.getElementById('detail-modal-body').innerHTML = `
-    <div class="flex items-center justify-between pb-3 border-b border-stone-100">
-      <h2 class="font-serif text-xl font-semibold text-stone-900">${title}</h2>
-      <button onclick="closeDetailModal()" class="w-8 h-8 rounded-full bg-stone-100 text-stone-700 flex items-center justify-center text-xs font-bold">✕</button>
-    </div>
-    <div class="pt-3 text-xs text-stone-600 space-y-2.5 leading-relaxed">${htmlBody}</div>`;
-  document.getElementById('detail-modal').classList.remove('hidden');
-}
-
-const closeDetailModal = () => document.getElementById('detail-modal')?.classList.add('hidden');
-const closeBagModal = () => document.getElementById('bag-modal')?.classList.add('hidden');
-
-function addToBag(id, type) {
-  const item = (type === 'hamper' ? HAMPERS : PRODUCTS).find(i => i.id === id); if (!item) return;
-  const found = state.bag.find(i => i.id === id);
-  if (found) found.qty += 1;
-  else state.bag.push({id:item.id,name:item.name,price:item.price,image:item.images?item.images[0]:item.image,qty:1});
-  saveState(); updateBagBadge(); showToast(`${pName(item)} ${t('addedToBag')}`);
-}
-
-function reorderOrder(idx) {
-  const o = state.orders[idx];
-  if (!o) return;
-  let addedCount = 0;
-
-  if (Array.isArray(o.rawItems) && o.rawItems.length) {
-    o.rawItems.forEach(ri => {
-      const found = state.bag.find(i => i.id === ri.id);
-      if (found) found.qty += (ri.qty || 1);
-      else state.bag.push({ id: ri.id, name: ri.name, price: ri.price, image: ri.image, qty: ri.qty || 1 });
-      addedCount += (ri.qty || 1);
-    });
-  } else if (o.items) {
-    const parts = String(o.items).split(',').map(s => s.trim()).filter(Boolean);
-    parts.forEach(part => {
-      const m = part.match(/^(.*?)\s*[×x]\s*(\d+)$/i);
-      const itemName = m ? m[1].trim() : part;
-      const qty = m ? Math.max(1, parseInt(m[2], 10)) : 1;
-      const catalogItem = [...PRODUCTS, ...HAMPERS].find(c =>
-        c.name.toLowerCase() === itemName.toLowerCase() ||
-        itemName.toLowerCase().startsWith(c.name.toLowerCase())
-      );
-      if (catalogItem) {
-        const found = state.bag.find(i => i.id === catalogItem.id);
-        if (found) found.qty += qty;
-        else state.bag.push({
-          id: catalogItem.id,
-          name: catalogItem.name,
-          price: catalogItem.price,
-          image: catalogItem.images ? catalogItem.images[0] : catalogItem.image,
-          qty
-        });
-        addedCount += qty;
-      }
-    });
-  }
-
-  saveState();
-  updateBagBadge();
-  if (addedCount > 0) {
-    openBagModal();
-    showToast(state.lang === 'id' ? `${addedCount} item dimasukkan kembali ke tas!` : `${addedCount} item(s) added back to bag!`);
-  } else {
-    showToast(state.lang === 'id' ? 'Item pesanan tidak ditemukan di katalog' : 'Could not match past items');
-  }
-}
-
-function updateQty(idx, delta) {
-  if (!state.bag[idx]) return;
-  state.bag[idx].qty += delta;
-  if (state.bag[idx].qty <= 0) state.bag.splice(idx, 1);
-  saveState(); updateBagBadge(); renderBagModal();
-}
-
-function openBagModal() { renderBagModal(); document.getElementById('bag-modal')?.classList.remove('hidden'); }
-
-function renderBagModal() {
-  const body = document.getElementById('bag-modal-body'); if (!body) return;
-  if (!state.bag.length) {
-    body.innerHTML = `<div class="text-center py-12"><p class="font-serif text-lg text-stone-700">${t('bagEmpty')}</p><button onclick="closeBagModal()" class="mt-4 px-5 py-2.5 rounded-full bg-forest text-white text-xs font-semibold">${t('browseCatalog')}</button></div>`;
-    return;
-  }
-  const subtotal = state.bag.reduce((s,i) => s + i.price * i.qty, 0);
-  const promo = getActivePromo();
-  const discount = promo ? Math.round(subtotal * (promo.discount / 100)) : 0;
-  const courier = COURIERS.find(c => c.id === state.courier) || COURIERS[0];
-  const shipping = promo?.freeShipping ? 0 : courier.fee;
-  const total = subtotal - discount + shipping;
-  const fullName = `${state.profile.firstName||''} ${state.profile.lastName||''}`.trim();
-
-  body.innerHTML = `
-    <div class="space-y-2.5 max-h-40 overflow-y-auto pr-1">
-      ${state.bag.map((item,idx) => `
-        <div class="flex items-center gap-3 bg-stone-50 p-2 rounded-xl border border-stone-200">
-          <img src="${item.image}" class="w-12 h-12 rounded-lg object-cover bg-stone-900 shrink-0" />
-          <div class="flex-1 min-w-0"><h4 class="text-xs font-semibold text-stone-900 line-clamp-2">${esc(item.name)}</h4><p class="text-xs text-forest font-semibold">${formatRp(item.price)}</p></div>
-          <div class="flex items-center gap-1.5">
-            <button onclick="updateQty(${idx},-1)" class="w-7 h-7 rounded-full bg-white border text-xs font-bold">−</button>
-            <span class="text-xs font-semibold w-5 text-center">${item.qty}</span>
-            <button onclick="updateQty(${idx},1)" class="w-7 h-7 rounded-full bg-forest text-white text-xs font-bold">+</button>
-          </div>
-        </div>`).join('')}
-    </div>
-    <div class="mt-3 pt-3 border-t border-stone-200 space-y-2.5">
-      <div class="bg-stone-50 rounded-xl p-3 border border-stone-200 space-y-2">
-        <div class="text-[11px] font-bold uppercase tracking-wider text-forest">${t('recipientHeader')}</div>
-        <div class="grid grid-cols-2 gap-2">
-          <input id="checkout-name" type="text" value="${esc(fullName)}" placeholder="${t('recipientNamePh')}" class="rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs" />
-          <input id="checkout-phone" type="tel" value="${esc(state.profile.phone)}" oninput="state.profile.phone=this.value;saveState()" placeholder="${t('whatsappPh')}" class="rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs" />
+      <div>
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="font-serif text-2xl font-semibold text-stone-900">${esc(p.name)}</h2>
+          <span class="text-sm font-bold text-forest">${formatRp(p.price)}</span>
         </div>
-        <textarea id="checkout-address" rows="2" oninput="state.profile.address=this.value;saveState()" placeholder="${t('addressPh')}" class="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs resize-none">${esc(state.profile.address)}</textarea>
+        <p class="text-[11px] font-semibold text-stone-500 mt-0.5">${esc(nectar)} • ${p.pack === 'glass' ? (state.lang === 'id' ? 'Toples/Botol Kaca' : 'Glass Jar/Bottle') : 'Food-grade PET'}</p>
+        <p class="text-xs text-stone-600 leading-relaxed mt-2">${esc(desc)}</p>
+      </div>
+      <div class="rounded-xl bg-emerald-50 px-3 py-2 text-[11px] text-stone-700 flex items-center gap-2">
+        <span>✓</span>
+        <span>${state.lang === 'id' ? 'Murni tanpa campuran • Lulus uji lab • Bersertifikat Halal' : 'Raw & unadulterated • Lab-tested annually • Halal-certified'}</span>
+      </div>
+      <div class="flex gap-2 pt-1">
+        <button type="button" onclick="addProductToBag('${p.id}'); closeDetailModal();"
+          class="flex-1 py-2.5 rounded-full bg-forest text-white text-xs font-semibold active:scale-[0.99] transition">
+          ${state.lang === 'id' ? 'Tambah ke Keranjang' : 'Add to Bag'} • ${formatRp(p.price)}
+        </button>
+        <button type="button" onclick="addProductToBag('${p.id}'); closeDetailModal(); openBagModal();"
+          class="px-4 py-2.5 rounded-full border border-stone-200 bg-white text-stone-800 text-xs font-semibold">
+          ${state.lang === 'id' ? 'Beli' : 'Buy'}
+        </button>
+      </div>
+    </div>
+  `);
+}
+
+function openLabModal() {
+  openDetailModal(`
+    <div class="space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="font-serif text-2xl font-semibold text-stone-900">${esc(t('lab_title'))}</h2>
+        <button type="button" onclick="closeDetailModal()" class="w-8 h-8 rounded-full bg-stone-100 text-stone-700 text-xs font-bold">✕</button>
+      </div>
+      <p class="text-xs text-stone-600 leading-relaxed">
+        ${state.lang === 'id'
+          ? 'Setiap panen madu liar Baduy diuji di laboratorium secara berkala untuk memastikan kemurnian alami, tanpa gula tambahan, tanpa sirup, dan tersertifikasi Halal Indonesia.'
+          : 'Every wild Baduy forest harvest undergoes annual laboratory purity testing to verify raw quality with zero added sugars, syrups, or preservatives—and holds official Halal Indonesia certification.'}
+      </p>
+      <div class="rounded-2xl border border-stone-200 bg-stone-50 p-3 space-y-2 text-xs text-stone-700">
+        <div class="flex justify-between"><span>${state.lang === 'id' ? 'Asal Panen' : 'Origin'}</span><strong class="text-stone-900">Hutan Baduy, Banten</strong></div>
+        <div class="flex justify-between"><span>${state.lang === 'id' ? 'Jenis Pengolahan' : 'Processing'}</span><strong class="text-stone-900">${state.lang === 'id' ? 'Murni / Tanpa Pemanasan' : 'Raw / Unheated'}</strong></div>
+        <div class="flex justify-between"><span>${state.lang === 'id' ? 'Sertifikasi' : 'Certification'}</span><strong class="text-forest">Lab-Tested &amp; Halal</strong></div>
+      </div>
+      <button type="button" onclick="openWaLink('Halo Baduy Forest Honey, boleh saya lihat dokumen hasil uji lab & sertifikat Halal?')"
+        class="w-full py-2.5 rounded-full bg-forest text-white text-xs font-semibold">
+        ${state.lang === 'id' ? 'Minta Dokumen Uji Lab via WhatsApp →' : 'Request Lab Report on WhatsApp →'}
+      </button>
+    </div>
+  `);
+}
+
+// ---------------- HAMPERS & CUSTOM GIFT BUILDER ----------------
+function renderHampers() {
+  const list = document.getElementById('hampers-list');
+  if (!list) return;
+
+  const customCard = `
+    <div class="rounded-2xl border border-forest/30 bg-emerald-50 p-3.5 space-y-2.5">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-forest">${state.lang === 'id' ? 'Kustomisasi' : 'Custom Builder'}</span>
+          <h3 class="font-serif text-xl font-semibold text-stone-900 leading-tight">${esc(t('custom_builder'))}</h3>
+          <p class="text-[11px] text-stone-600 mt-0.5">${esc(t('custom_sub'))}</p>
+        </div>
+        <span class="text-xs font-bold text-forest shrink-0">${state.lang === 'id' ? 'Mulai' : 'From'} Rp 225.000</span>
+      </div>
+      <button type="button" onclick="openCustomBoxModal()"
+        class="w-full py-2 rounded-full bg-forest text-white text-xs font-semibold active:scale-[0.99] transition">
+        ${state.lang === 'id' ? 'Mulai Rakit Kotak →' : 'Start Building →'}
+      </button>
+    </div>
+  `;
+
+  const cards = HAMPERS.map((h) => `
+    <article class="rounded-2xl border border-stone-200 bg-white overflow-hidden shadow-xs">
+      <div onclick="openHamperModal('${h.id}')" class="relative aspect-[16/10] bg-stone-100 cursor-pointer overflow-hidden">
+        <img src="${h.imgs[0]}" alt="${esc(h.name)}" loading="lazy" onerror="safeImgFallback(this)" class="w-full h-full object-cover" />
+        <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-forest/90 text-white text-[10px] font-bold">${esc(state.lang === 'id' ? h.badge_id : h.badge_en)}</span>
+      </div>
+      <div class="p-3 space-y-2">
+        <div class="flex items-start justify-between gap-2">
+          <h3 onclick="openHamperModal('${h.id}')" class="font-serif text-xl font-semibold text-stone-900 leading-tight cursor-pointer">${esc(h.name)}</h3>
+          <span class="text-xs font-bold text-forest shrink-0">${formatRp(h.price)}</span>
+        </div>
+        <p class="text-[11px] text-stone-600">${esc(state.lang === 'id' ? h.summary_id : h.summary_en)}</p>
+        <button type="button" onclick="addHamperToBag('${h.id}')"
+          class="w-full py-2 rounded-full bg-forest text-white text-xs font-semibold active:scale-[0.99] transition">
+          ${state.lang === 'id' ? 'Tambah ke Keranjang' : 'Add Hamper to Bag'}
+        </button>
+      </div>
+    </article>
+  `).join('');
+
+  list.innerHTML = customCard + cards;
+}
+
+function openHamperModal(id) {
+  const h = HAMPERS.find((x) => x.id === id);
+  if (!h) return;
+  const thumbs = h.imgs.length > 1
+    ? `<div class="flex gap-2 overflow-x-auto no-scrollbar">${h.imgs.map((im) => `<img src="${im}" onerror="safeImgFallback(this)" class="w-16 h-16 rounded-xl object-cover border border-stone-200 shrink-0 cursor-pointer" onclick="document.getElementById('hamper-hero-img').src='${im}'" />`).join('')}</div>`
+    : '';
+  openDetailModal(`
+    <div class="space-y-3">
+      <div class="relative rounded-2xl overflow-hidden bg-stone-100 aspect-[4/3]">
+        <img id="hamper-hero-img" src="${h.imgs[0]}" alt="${esc(h.name)}" onerror="safeImgFallback(this)" class="w-full h-full object-cover" />
+        <button type="button" onclick="closeDetailModal()" class="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-black/55 text-white text-xs font-bold">✕</button>
+      </div>
+      ${thumbs}
+      <div class="flex items-start justify-between gap-2">
+        <h2 class="font-serif text-2xl font-semibold text-stone-900">${esc(h.name)}</h2>
+        <span class="text-sm font-bold text-forest shrink-0">${formatRp(h.price)}</span>
+      </div>
+      <p class="text-xs text-stone-600 leading-relaxed">${esc(state.lang === 'id' ? h.summary_id : h.summary_en)}</p>
+      <p class="text-[11px] text-stone-500">${state.lang === 'id' ? 'Bisa dijadwalkan tanggal kirim saat checkout (cocok untuk ulang tahun, Lebaran & kado kantor).' : 'Tip: You can pick a scheduled delivery date right inside checkout for birthdays & corporate gifting.'}</p>
+      <button type="button" onclick="addHamperToBag('${h.id}'); closeDetailModal();"
+        class="w-full py-2.5 rounded-full bg-forest text-white text-xs font-semibold">
+        ${state.lang === 'id' ? 'Tambah ke Keranjang' : 'Add to Bag'} • ${formatRp(h.price)}
+      </button>
+    </div>
+  `);
+}
+
+function openCustomBoxModal() {
+  const cb = state.customBox;
+  const price = cb.style === 'ivory' ? 250000 : 225000;
+  const jarOpts = [
+    { id: 'r280', label: 'Red Honey 280g' },
+    { id: 'b280', label: 'Black Honey 280g' }
+  ];
+  openDetailModal(`
+    <div class="space-y-3.5">
+      <div class="flex items-center justify-between">
+        <h2 class="font-serif text-2xl font-semibold text-stone-900">${esc(t('custom_builder'))}</h2>
+        <button type="button" onclick="closeDetailModal()" class="w-8 h-8 rounded-full bg-stone-100 text-stone-700 text-xs font-bold">✕</button>
+      </div>
+      <div class="space-y-1.5">
+        <label class="text-[11px] font-semibold text-stone-700">${state.lang === 'id' ? 'Pilih Model Kotak' : 'Box Style'}</label>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="state.customBox.style='matte'; openCustomBoxModal();"
+            class="p-2.5 rounded-xl border text-left text-xs ${cb.style === 'matte' ? 'border-forest bg-emerald-50 font-semibold' : 'border-stone-200 bg-white'}">
+            <div>Matte Black</div><div class="text-[10px] text-stone-500">Rp 225.000</div>
+          </button>
+          <button type="button" onclick="state.customBox.style='ivory'; openCustomBoxModal();"
+            class="p-2.5 rounded-xl border text-left text-xs ${cb.style === 'ivory' ? 'border-forest bg-emerald-50 font-semibold' : 'border-stone-200 bg-white'}">
+            <div>Embossed Ivory</div><div class="text-[10px] text-stone-500">Rp 250.000</div>
+          </button>
+        </div>
       </div>
       <div class="grid grid-cols-2 gap-2">
-        <select onchange="state.courier=this.value;renderBagModal()" class="rounded-xl border border-stone-200 bg-stone-50 px-2.5 py-2 text-xs">
-          ${COURIERS.map(c => `<option value="${c.id}" ${state.courier===c.id?'selected':''}>${c.name} (${promo?.freeShipping?t('free'):formatRp(c.fee)})</option>`).join('')}
-        </select>
-        <select onchange="state.payment=this.value" class="rounded-xl border border-stone-200 bg-stone-50 px-2.5 py-2 text-xs">
-          ${PAYMENTS.map(p => `<option ${state.payment===p?'selected':''}>${p}</option>`).join('')}
-        </select>
+        <div>
+          <label class="block text-[11px] font-semibold text-stone-700 mb-1">${state.lang === 'id' ? 'Toples 1' : 'Jar 1'}</label>
+          <select onchange="state.customBox.jar1=this.value" class="w-full rounded-xl border border-stone-200 bg-white px-2.5 py-2 text-xs">
+            ${jarOpts.map((j) => `<option value="${j.id}" ${cb.jar1 === j.id ? 'selected' : ''}>${j.label}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-stone-700 mb-1">${state.lang === 'id' ? 'Toples 2' : 'Jar 2'}</label>
+          <select onchange="state.customBox.jar2=this.value" class="w-full rounded-xl border border-stone-200 bg-white px-2.5 py-2 text-xs">
+            ${jarOpts.map((j) => `<option value="${j.id}" ${cb.jar2 === j.id ? 'selected' : ''}>${j.label}</option>`).join('')}
+          </select>
+        </div>
       </div>
-      ${promo ? `<div class="flex items-center justify-between bg-emerald-50 border border-forest/25 rounded-xl px-3 py-2 text-xs"><span><strong class="text-forest">${promo.code}</strong> (${promo.discount}% OFF${promo.freeShipping?` + ${t('free')} ${t('delivery')}`:''})</span><button type="button" onclick="removePromoCode('bag')" class="font-bold text-stone-500">✕</button></div>` : `<div class="flex gap-2"><input id="bag-promo-input" type="text" placeholder="${t('promoPh')}" class="flex-1 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs uppercase" /><button type="button" onclick="applyPromoCode(document.getElementById('bag-promo-input').value,'bag')" class="px-4 py-2 rounded-xl bg-stone-800 text-white text-xs font-semibold">${t('apply')}</button></div>`}
-      <div class="bg-stone-50 rounded-xl p-3 space-y-1 text-xs">
-        <div class="flex justify-between text-stone-600"><span>${t('subtotal')}</span><span>${formatRp(subtotal)}</span></div>
-        ${promo ? `<div class="flex justify-between text-forest font-medium"><span>${t('promoLabel')} (${promo.code})</span><span>−${formatRp(discount)}</span></div>` : ''}
-        <div class="flex justify-between text-stone-600"><span>${t('delivery')} (${courier.name})</span><span>${shipping===0?t('free'):formatRp(shipping)}</span></div>
-        <div class="flex justify-between font-bold text-sm text-stone-900 pt-1 border-t border-stone-200"><span>${t('total')}</span><span>${formatRp(total)}</span></div>
+      <div>
+        <label class="block text-[11px] font-semibold text-stone-700 mb-1">${state.lang === 'id' ? 'Pesan Kartu Ucapan (Opsional)' : 'Greeting Card Note (Optional)'}</label>
+        <input type="text" value="${esc(cb.note)}" oninput="state.customBox.note=this.value"
+          placeholder="${state.lang === 'id' ? 'Cth: Selamat ulang tahun...' : 'e.g. Happy Birthday!'}"
+          class="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs" />
       </div>
-      <div class="rounded-xl bg-amber-50 border border-amber-200 p-2.5 text-[11px] text-stone-600 leading-relaxed">
-        <strong>Safe Payment & Privacy:</strong> ${t('safePayNote')}
-      </div>
-      <button onclick="placeOrder()" class="w-full py-3.5 rounded-full bg-forest text-white text-sm font-semibold shadow-md active:scale-95 transition">${t('placeOrderBtn')} • ${formatRp(total)}</button>
-    </div>`;
+      <button type="button" onclick="addCustomBoxToBag()"
+        class="w-full py-2.5 rounded-full bg-forest text-white text-xs font-semibold">
+        ${state.lang === 'id' ? 'Masukkan Kotak Kustom' : 'Add Custom Box'} • ${formatRp(price)}
+      </button>
+    </div>
+  `);
+                                                            }
+// ---------------- BAG, ADD-MORE FLOW & DYNAMIC LOCATION-BASED CHECKOUT ----------------
+function updateBagCount() {
+  const count = state.bag.reduce((sum, it) => sum + (Number(it.qty) || 0), 0);
+  const el = document.getElementById('bag-count');
+  if (el) el.textContent = String(count);
 }
 
-function placeOrder() {
-  if (!state.bag.length) return;
-  const recipientName = (document.getElementById('checkout-name')?.value||'').trim();
-  const address = state.profile.address.trim();
-  if (!recipientName) return showToast(state.lang === 'id' ? 'Masukkan nama penerima' : 'Please enter recipient name');
-  if (!address) return showToast(state.lang === 'id' ? 'Masukkan alamat pengiriman lengkap' : 'Please enter full delivery address');
+function addProductToBag(id, silent = false) {
+  const p = PRODUCTS.find((x) => x.id === id);
+  if (!p) return;
+  const key = `p:${p.id}`;
+  const existing = state.bag.find((x) => x.key === key);
+  if (existing) existing.qty += 1;
+  else state.bag.push({ key, kind: 'product', id: p.id, name: p.name, price: p.price, qty: 1, img: p.img });
+  saveState();
+  updateBagCount();
+  if (!silent) showToast(`+1 ${p.name}`);
+}
 
-  if (!state.profile.firstName) {
-    const parts = recipientName.split(' ');
-    state.profile.firstName = parts[0];
-    state.profile.lastName = parts.slice(1).join(' ');
+function addHamperToBag(id) {
+  const h = HAMPERS.find((x) => x.id === id);
+  if (!h) return;
+  const key = `h:${h.id}`;
+  const existing = state.bag.find((x) => x.key === key);
+  if (existing) existing.qty += 1;
+  else state.bag.push({ key, kind: 'hamper', id: h.id, name: h.name, price: h.price, qty: 1, img: h.imgs[0] });
+  saveState();
+  updateBagCount();
+  showToast(`+1 ${h.name}`);
+}
+
+function addCustomBoxToBag() {
+  const cb = state.customBox;
+  const price = cb.style === 'ivory' ? 250000 : 225000;
+  const boxName = cb.style === 'ivory' ? 'Embossed Ivory' : 'Matte Black';
+  const j1 = cb.jar1 === 'b280' ? 'Black 280g' : 'Red 280g';
+  const j2 = cb.jar2 === 'b280' ? 'Black 280g' : 'Red 280g';
+  const notePart = cb.note.trim() ? ` | Card: ${cb.note.trim()}` : '';
+  const name = `Custom Box (${boxName}: ${j1} + ${j2})`;
+  const key = `c:${cb.style}:${cb.jar1}:${cb.jar2}:${cb.note.trim()}`;
+  const existing = state.bag.find((x) => x.key === key);
+  if (existing) existing.qty += 1;
+  else {
+    state.bag.push({
+      key, kind: 'hamper', id: 'custom-box', name, price, qty: 1,
+      img: cb.style === 'ivory' ? 'h-ivory-1.jpg' : 'h-duo.jpg', meta: notePart.trim()
+    });
+  }
+  saveState();
+  updateBagCount();
+  closeDetailModal();
+  showToast(`+1 Custom Gift Box`);
+}
+
+function changeBagQty(key, delta) {
+  const idx = state.bag.findIndex((x) => x.key === key);
+  if (idx < 0) return;
+  state.bag[idx].qty += delta;
+  if (state.bag[idx].qty <= 0) state.bag.splice(idx, 1);
+  saveState();
+  updateBagCount();
+  renderBagModal();
+}
+
+function removeBagItem(key) {
+  state.bag = state.bag.filter((x) => x.key !== key);
+  saveState();
+  updateBagCount();
+  renderBagModal();
+}
+
+function continueShopping(targetTab) {
+  closeBagModal();
+  switchTab(targetTab);
+}
+
+function getBagTotals() {
+  const subtotal = state.bag.reduce((sum, it) => sum + (Number(it.price) || 0) * (Number(it.qty) || 0), 0);
+  const pct = state.activePromo ? (Number(state.activePromo.discount) || 0) : 0;
+  const discount = pct > 0 ? Math.round(subtotal * (pct / 100)) : 0;
+  const itemsTotal = Math.max(0, subtotal - discount);
+  return { subtotal, discount, itemsTotal, pct };
+}
+
+async function applyPromoFromCheckout() {
+  const input = document.getElementById('checkout-promo-input');
+  const code = (input ? input.value : '').trim().toUpperCase();
+  if (!code) { showToast(t('promo_ph'), 'info'); return; }
+  const btn = document.getElementById('checkout-promo-btn');
+  if (btn) { btn.disabled = true; btn.textContent = '...'; }
+  try {
+    const ids = getIdentifiers();
+    const res = await apiGet({ action: 'validatePromo', code, ...ids });
+    if (res && res.ok && res.valid && res.promo) {
+      state.activePromo = res.promo;
+      saveState();
+      showToast(`✓ ${res.promo.code} (${res.promo.discount}% OFF)`);
+      renderBagModal();
+    } else {
+      showToast(res?.error || (state.lang === 'id' ? 'Kode promo tidak valid.' : 'Invalid promo code.'), 'danger');
+    }
+  } catch (err) {
+    showToast((state.lang === 'id' ? 'Gagal cek promo: ' : 'Promo check failed: ') + err.message, 'danger');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = t('apply'); }
+  }
+}
+
+function clearActivePromo() {
+  state.activePromo = null;
+  saveState();
+  renderBagModal();
+}
+
+function renderBagModal() {
+  const body = document.getElementById('bag-modal-body');
+  if (!body) return;
+
+  if (!state.bag.length) {
+    body.innerHTML = `
+      <div class="py-8 text-center space-y-3">
+        <div class="text-4xl">🍯</div>
+        <h3 class="font-serif text-xl font-semibold text-stone-900">${esc(t('bag_empty_t'))}</h3>
+        <p class="text-xs text-stone-500 max-w-xs mx-auto">${esc(t('bag_empty_s'))}</p>
+        <div class="flex gap-2 justify-center pt-2">
+          <button type="button" onclick="continueShopping('shop')" class="px-4 py-2 rounded-full bg-forest text-white text-xs font-semibold">${esc(t('add_more_honey'))}</button>
+          <button type="button" onclick="continueShopping('hampers')" class="px-4 py-2 rounded-full border border-stone-200 bg-white text-stone-800 text-xs font-semibold">${esc(t('add_more_hamper'))}</button>
+        </div>
+      </div>
+    `;
+    return;
+                                   }
+
+   // Prefill checkout fields from verified profile if blank
+  const d = state.checkoutDraft;
+  if (!d.recipientName && (state.profile.firstName || state.profile.lastName)) {
+    d.recipientName = `${state.profile.firstName} ${state.profile.lastName}`.trim();
+  }
+  if (!d.recipientPhone && state.profile.phone) d.recipientPhone = state.profile.phone;
+  if (!d.email && state.profile.email) d.email = state.profile.email;
+  if (!d.address && state.profile.address) d.address = state.profile.address;
+
+  const { subtotal, discount, itemsTotal, pct } = getBagTotals();
+
+  const itemsHtml = state.bag.map((it) => `
+    <div class="flex items-center gap-2.5 py-2.5 border-b border-stone-100">
+      <img src="${it.img}" alt="${esc(it.name)}" onerror="safeImgFallback(this)" class="w-12 h-12 rounded-xl object-cover border border-stone-200 shrink-0" />
+      <div class="min-w-0 flex-1">
+        <div class="text-xs font-semibold text-stone-900 truncate">${esc(it.name)}</div>
+        <div class="text-[11px] text-stone-500">${formatRp(it.price)}</div>
+      </div>
+      <div class="flex items-center gap-1 shrink-0">
+        <button type="button" onclick="changeBagQty('${esc(it.key)}', -1)" class="w-6 h-6 rounded-full bg-stone-100 text-stone-800 text-xs font-bold">−</button>
+        <span class="w-5 text-center text-xs font-bold">${it.qty}</span>
+        <button type="button" onclick="changeBagQty('${esc(it.key)}', 1)" class="w-6 h-6 rounded-full bg-stone-100 text-stone-800 text-xs font-bold">＋</button>
+        <button type="button" onclick="removeBagItem('${esc(it.key)}')" aria-label="Remove item" class="ml-1 w-6 h-6 rounded-full bg-red-50 text-red-600 text-[10px]">🗑</button>
+      </div>
+    </div>
+  `).join('');
+
+  const quick140 = ['r140', 'b140'].filter((id) => !state.bag.some((x) => x.id === id)).map((id) => {
+    const p = PRODUCTS.find((x) => x.id === id);
+    return `<button type="button" onclick="addProductToBag('${p.id}', true); renderBagModal();"
+      class="flex-1 px-2.5 py-1.5 rounded-xl border border-stone-200 bg-stone-50 text-[10px] font-semibold text-stone-800 text-left flex items-center justify-between gap-1">
+      <span class="truncate">${p.type === 'red' ? 'Red' : 'Black'} 140g</span>
+      <span class="text-forest shrink-0">＋ ${formatRp(p.price)}</span>
+    </button>`;
+  }).join('');
+
+  const personalPromoChip = (!state.activePromo && state.myPromos.length)
+    ? `<div class="flex flex-wrap gap-1.5 pt-1">${state.myPromos.map((mp) => `
+        <button type="button" onclick="state.activePromo={code:'${esc(mp.code)}',discount:${mp.discount},freeShipping:${Boolean(mp.freeShipping)},source:'${esc(mp.source)}'}; saveState(); renderBagModal();"
+          class="px-2.5 py-1 rounded-full bg-emerald-50 border border-forest/30 text-[10px] font-semibold text-forest">
+          Tap to use: ${esc(mp.code)} (${mp.discount}% OFF)
+        </button>`).join('')}
+      </div>`
+    : '';
+
+  body.innerHTML = `
+    <div class="space-y-4">
+      <div>${itemsHtml}</div>
+
+      <!-- Add More Items BEFORE Submitting -->
+      <div class="space-y-2">
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="continueShopping('shop')"
+            class="py-2 rounded-xl border border-dashed border-forest/50 bg-emerald-50 text-forest text-[11px] font-semibold">
+            ${esc(t('add_more_honey'))}
+          </button>
+          <button type="button" onclick="continueShopping('hampers')"
+            class="py-2 rounded-xl border border-dashed border-stone-300 bg-stone-50 text-stone-700 text-[11px] font-semibold">
+            ${esc(t('add_more_hamper'))}
+          </button>
+        </div>
+        ${quick140 ? `<div><div class="text-[10px] text-stone-400 mb-1">${esc(t('quick_add'))}</div><div class="flex gap-2">${quick140}</div></div>` : ''}
+      </div>
+
+      <!-- Server-Validated Promo Input -->
+      <div class="rounded-2xl border border-stone-200 bg-stone-50 p-3 space-y-1.5">
+        ${state.activePromo
+          ? `<div class="flex items-center justify-between gap-2">
+              <div class="text-xs font-semibold text-forest">✓ ${esc(state.activePromo.code)} (${pct}% OFF)</div>
+              <button type="button" onclick="clearActivePromo()" class="text-[11px] font-semibold text-red-600">${esc(t('remove'))}</button>
+            </div>`
+          : `<div class="flex gap-2">
+              <input id="checkout-promo-input" type="text" placeholder="${esc(t('promo_ph'))}"
+                class="flex-1 rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs uppercase" />
+              <button id="checkout-promo-btn" type="button" onclick="applyPromoFromCheckout()"
+                class="px-3.5 py-2 rounded-xl bg-forest text-white text-xs font-semibold shrink-0">${esc(t('apply'))}</button>
+            </div>${personalPromoChip}`
+        }
+      </div>
+
+      <!-- Dynamic Totals (NO guessed shipping!) -->
+      <div class="rounded-2xl border border-stone-200 bg-white p-3 space-y-1.5 text-xs">
+        <div class="flex justify-between text-stone-600"><span>${esc(t('subtotal'))}</span><span>${formatRp(subtotal)}</span></div>
+        ${discount > 0 ? `<div class="flex justify-between text-forest font-semibold"><span>${esc(t('discount'))} (${pct}%)</span><span>− ${formatRp(discount)}</span></div>` : ''}
+        <div class="flex justify-between items-center text-stone-600">
+          <span>${esc(t('shipping'))}</span>
+          <span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 text-[10px] font-semibold">${esc(t('shipping_tbd'))}</span>
+        </div>
+        <div class="pt-1.5 border-t border-stone-100 flex justify-between text-sm font-bold text-stone-900">
+          <span>${esc(t('items_total'))}</span><span>${formatRp(itemsTotal)}</span>
+        </div>
+        <p class="text-[10px] leading-snug text-stone-500 pt-1">📍 ${esc(t('shipping_note'))}</p>
+      </div>
+
+      <!-- Delivery Details Form -->
+      <div class="space-y-2.5">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-stone-500">${esc(t('delivery_details'))}</h3>
+        <input type="text" value="${esc(d.recipientName)}" oninput="state.checkoutDraft.recipientName=this.value" placeholder="${esc(t('full_name'))}"
+          class="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs" />
+        <input type="tel" value="${esc(d.recipientPhone)}" oninput="state.checkoutDraft.recipientPhone=this.value" placeholder="${esc(t('phone_ph'))}"
+          class="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs" />
+        <input type="email" value="${esc(d.email)}" oninput="state.checkoutDraft.email=this.value" placeholder="${esc(t('email_ph'))}"
+          class="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs" />
+        <textarea rows="2" oninput="state.checkoutDraft.address=this.value" placeholder="${esc(t('address_ph'))}"
+          class="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs">${esc(d.address)}</textarea>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[10px] font-semibold text-stone-500 mb-0.5">${esc(t('courier'))}</label>
+            <select onchange="state.checkoutDraft.courier=this.value" class="w-full rounded-xl border border-stone-200 bg-white px-2.5 py-2 text-xs">
+              ${COURIER_OPTIONS.map((c) => `<option value="${esc(c)}" ${d.courier === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-semibold text-stone-500 mb-0.5">${esc(t('payment'))}</label>
+            <select onchange="state.checkoutDraft.payment=this.value" class="w-full rounded-xl border border-stone-200 bg-white px-2.5 py-2 text-xs">
+              ${PAYMENT_OPTIONS.map((p) => `<option value="${esc(p)}" ${d.payment === p ? 'selected' : ''}>${esc(p)}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-[10px] font-semibold text-stone-500 mb-0.5">${esc(t('schedule_opt'))}</label>
+          <input type="date" value="${esc(d.scheduledDate)}" onchange="state.checkoutDraft.scheduledDate=this.value"
+            class="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs" />
+        </div>
+        <input type="text" value="${esc(d.note)}" oninput="state.checkoutDraft.note=this.value" placeholder="${esc(t('note_opt'))}"
+          class="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs" />
+      </div>
+
+      <button id="submit-order-btn" type="button" onclick="submitOrder()"
+        class="w-full py-3 rounded-full bg-forest text-white text-xs font-bold shadow-sm active:scale-[0.99] transition">
+        ${esc(t('submit_order'))}
+      </button>
+    </div>
+  `;
+                            }
+
+async function submitOrder() {
+  const d = state.checkoutDraft;
+  if (!state.bag.length) return;
+  if (!d.recipientName.trim() || !normalizePhone(d.recipientPhone) || !d.address.trim()) {
+    showToast(state.lang === 'id' ? 'Lengkapi nama, WhatsApp & alamat pengiriman.' : 'Please enter name, WhatsApp number & address.', 'danger');
+    return;
   }
 
-  const subtotal = state.bag.reduce((s,i) => s + i.price * i.qty, 0);
-  const promo = getActivePromo();
-  const discount = promo ? Math.round(subtotal * (promo.discount / 100)) : 0;
-  const courier = COURIERS.find(c => c.id === state.courier) || COURIERS[0];
-  const shipping = promo?.freeShipping ? 0 : courier.fee;
-  const total = subtotal - discount + shipping;
+  const btn = document.getElementById('submit-order-btn');
+  if (btn) { btn.disabled = true; btn.textContent = state.lang === 'id' ? 'Menyimpan pesanan...' : 'Submitting order...'; }
 
-  const order = {
-    id: 'BF-' + Math.floor(100000 + Math.random() * 900000),
-    date: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
-    memberNo: state.member?.cardNo || '', recipientName, recipientPhone: state.profile.phone.trim(),
-    customerEmail: state.profile.email || '', address,
-    items: state.bag.map(i => `${i.name} ×${i.qty}`).join(', '),
-    rawItems: state.bag.map(i => ({ id: i.id, name: i.name, price: i.price, image: i.image, qty: i.qty })),
-    promoCode: promo ? promo.code : '',
-    discountAmount: discount,
-    discountText: promo ? `−${formatRp(discount)} (${promo.discount}% OFF)` : '',
-    shippingText: shipping === 0 ? 'FREE' : formatRp(shipping), courier: courier.name, payment: state.payment,
-    status: 'preparing', resi: '', subtotal, total
+  const { subtotal, discount, itemsTotal } = getBagTotals();
+  const orderId = 'BF-' + Math.floor(100000 + Math.random() * 900000);
+  const schedTag = d.scheduledDate ? ` [Scheduled: ${d.scheduledDate}]` : '';
+  const itemsText = state.bag.map((it) => `${it.qty}× ${it.name}${it.meta ? ' ' + it.meta : ''}`).join(', ') + (d.note.trim() ? ` | Note: ${d.note.trim()}` : '') + schedTag;
+
+  const orderPayload = {
+    id: orderId,
+    date: todayDateShort(),
+    memberNo: state.member.cardNo || '',
+    recipientName: d.recipientName.trim(),
+    recipientPhone: normalizePhone(d.recipientPhone),
+    customerEmail: (d.email || state.profile.email || '').trim().toLowerCase(),
+    address: d.address.trim(),
+    items: itemsText,
+    rawItems: state.bag.map((it) => ({ id: it.id, kind: it.kind, name: it.name, price: it.price, qty: it.qty, img: it.img })),
+    promoCode: state.activePromo ? state.activePromo.code : '',
+    courier: d.courier,
+    payment: d.payment,
+    subtotal: subtotal
   };
-  state.orders.unshift(order);
+
+  let finalPromo = orderPayload.promoCode;
+  let finalDiscount = discount;
+  let finalTotal = itemsTotal;
+  let localPending = false;
+
+  try {
+    const res = await apiPost({ action: 'logOrder', order: orderPayload });
+    if (res && res.ok) {
+      finalPromo = res.promoApplied || '';
+      finalDiscount = Number(res.discountAmount) || 0;
+      finalTotal = Number(res.total) || Math.max(0, subtotal - finalDiscount);
+    } else {
+      localPending = true;
+    }
+  } catch (_) {
+    localPending = true;
+  }
+
+  // Save in local Activity immediately so buyer sees it under Ongoing / Scheduled
+  const ts = `${todayDateShort()}, ${nowTimeShort()} WIB`;
+  state.orders.unshift({
+    ...orderPayload,
+    createdAt: ts,
+    promoCode: finalPromo,
+    discountAmount: finalDiscount,
+    total: finalTotal,
+    shippingFeeText: 'Confirmed by location via WhatsApp',
+    status: 'placed',
+    statusNote: 'Awaiting shipping confirmation & payment via WhatsApp',
+    timeline: { placedAt: ts, paidAt: '', preparingAt: '', otwAt: '', deliveredAt: '', canceledAt: '' },
+    scheduledDate: d.scheduledDate || '',
+    localPending
+  });
+
+  // Persist customer defaults & clear bag/consumed promo
+  if (!state.profile.phone) state.profile.phone = orderPayload.recipientPhone;
+  if (!state.profile.address) state.profile.address = orderPayload.address;
+  if (!state.profile.email && orderPayload.customerEmail) state.profile.email = orderPayload.customerEmail;
+  if (finalPromo) {
+    state.myPromos = state.myPromos.filter((p) => p.code.toUpperCase() !== finalPromo.toUpperCase());
+    state.activePromo = null;
+  }
   state.bag = [];
-  evaluateAutoTierUpgrade(true);
-  saveState(); updateBagBadge(); closeBagModal(); switchTab('account');
-  syncProfileToCloud();
-  pushToCloud({ action: 'logOrder', order });
-  showToast(`Opening Baduy Forest Honey WhatsApp for ${order.id}...`);
-  openOfficialWhatsApp(buildOrderMessage(order));
+  state.checkoutDraft.note = '';
+  state.checkoutDraft.scheduledDate = '';
+  saveState();
+  updateBagCount();
+  closeBagModal();
+
+  // Open WhatsApp to confirm real shipping fee based on buyer's exact address
+  const waMsg = [
+    `Halo Baduy Forest Honey! 🍯`,
+    `Order ID: *${orderId}*`,
+    `Name: ${orderPayload.recipientName}`,
+    `Phone: ${orderPayload.recipientPhone}`,
+    `Address: ${orderPayload.address}`,
+    d.scheduledDate ? `Scheduled Delivery: ${d.scheduledDate}` : '',
+    `Items: ${orderPayload.items}`,
+    `Courier: ${orderPayload.courier}`,
+    `Payment: ${orderPayload.payment}`,
+    `Subtotal: ${formatRp(subtotal)}`,
+    finalPromo ? `Promo (${finalPromo}): −${formatRp(finalDiscount)}` : '',
+    `Items Total (excl. shipping): *${formatRp(finalTotal)}*`,
+    ``,
+    `Please confirm the *actual shipping fee* to my address before I transfer. Thank you! 🙏`
+  ].filter(Boolean).join('\n');
+
+  openWaLink(waMsg);
+  showToast(state.lang === 'id' ? `Pesanan ${orderId} dibuat!` : `Order ${orderId} placed!`);
+  state.activityTab = d.scheduledDate ? 'scheduled' : 'ongoing';
+  switchTab('activity');
 }
 
-function shareMemberCard() {
-  if (!state.member) return;
-  openOfficialWhatsApp(`Hello Baduy Forest Honey! Confirming my Apiary Club Membership:\nName: ${getFullName()}\nCard No: ${state.member.cardNo}`);
+// ---------------- CREATIVE & FUNNY REMINDER POP-UP ENGINE ----------------
+const NUDGE_TEMPLATES = {
+  bag_abandoned: {
+    en: [
+      { title: 'Psst, {name}! 👀🍯', body: 'Your honey jar is staring at you from the bag like a loyal bee. Finish checkout before the bears get it!', cta: 'Open Bag →' },
+      { title: 'Alert: Lonely Honey Inside 🛒', body: '{name}, those jars in your bag are whispering "take me home… my spoon misses me."', cta: 'Rescue My Bag' }
+    ],
+    id: [
+      { title: 'Pssst, {name}! 👀🍯', body: 'Lebah Baduy udah kerja lembur bikin madu murni—masa iya ditinggal sendirian di keranjang?', cta: 'Cek Keranjang →' },
+      { title: 'Keranjangmu Kangen Nih 🛒', body: '{name}, madu di keranjangmu lagi nunggu di-checkout sebelum keburu diserbu beruang!', cta: 'Bawa Pulang' }
+    ]
+  },
+  jar_refill: {
+    en: [
+      { title: 'Breaking News, {name}! 🐝🫙', body: 'Your {lastItem} is probably just a spoon-licking memory now. Ready for a fresh wild harvest?', cta: 'Restock Now' },
+      { title: 'Is That Jar Echoing? 😂', body: 'Hey {name}, when scraping the bottom sounds like a drum solo… it is officially refill o’clock.', cta: 'Grab Fresh Jar' }
+    ],
+    id: [
+      { title: 'Berita Terkini, {name}! 🐝🫙', body: '{lastItem} kamu kayanya udah tinggal kenangan di dasar toples nih. Waktunya restock?', cta: 'Pesan Lagi' },
+      { title: 'Toples Udah Bunyi "Ting"? 😂', body: 'Kalau sendok udah mentok kaca, artinya saatnya madu segar Baduy meluncur ke rumah!', cta: 'Isi Ulang' }
+    ]
+  },
+  morning: {
+    en: [
+      { title: 'Good Morning, {name}! ☀️🥄', body: 'Coffee is bitter, Mondays are rough… good thing raw Baduy honey exists. Start your day sweet!', cta: 'Browse Honey' },
+      { title: 'Bee-autiful Morning, {name} 🌼', body: 'One spoon of wild forest honey > hitting snooze 5 times. Treat your morning right!', cta: 'Pick Your Jar' }
+    ],
+    id: [
+      { title: 'Selamat Pagi, {name}! ☀️🥄', body: 'Kopi bisa pahit, kerjaan bisa padat… untung ada madu hutan Baduy biar harimu tetap manis!', cta: 'Lihat Madu' },
+      { title: 'Awali Hari Lebih Manis 🌼', body: '{name}, sesendok madu murni lebih ampuh dari pencet tombol snooze 5 kali lho!', cta: 'Pilih Madu' }
+    ]
+  },
+  afternoon: {
+    en: [
+      { title: '3 PM Slump, {name}? 😴⚡', body: 'Skip the mystery sugar crash. Stir wild Baduy honey into warm tea or lemon water!', cta: 'Shop Now' }
+    ],
+    id: [
+      { title: 'Ngantuk Sore, {name}? 😴⚡', body: 'Daripada bingung mau ngemil apa, seduh teh hangat + madu hutan Baduy biar melek lagi!', cta: 'Belanja Yuk' }
+    ]
+  },
+  evening: {
+    en: [
+      { title: 'Sweet Dreams Loading… 🌙🍯', body: 'Warm milk + a drizzle of wild Red Honey = peak cozy mode, {name}. Jar stocked?', cta: 'Check Stock' }
+    ],
+    id: [
+      { title: 'Mode Santai Malam 🌙🍯', body: 'Susu hangat + sesendok Madu Merah Baduy bikin tidur makin nyenyak, {name}. Stok aman?', cta: 'Cek Stok' }
+    ]
+  },
+  recycle: {
+    en: [
+      { title: 'Trash? Nope, Free Honey! ♻️✨', body: '{name}, rinse those empty jars and hit 100 pts for a FREE 140g jar + 20% OFF promo!', cta: 'Open Club' }
+    ],
+    id: [
+      { title: 'Botol Kosong = Madu Gratis! ♻️✨', body: '{name}, kumpulkan poin daur ulang sampai 100 buat dapat 140g GRATIS + diskon 20%!', cta: 'Buka Klub' }
+    ]
+  }
+};
+
+function pickContextualNudge(forceKind) {
+  const lang = state.lang === 'id' ? 'id' : 'en';
+  const name = firstNameOrFriend();
+  let kind = forceKind;
+
+  if (!kind) {
+    if (state.bag.length > 0) kind = 'bag_abandoned';
+    else {
+      const lastDelivered = state.orders.find((o) => String(o.status).toLowerCase() === 'delivered');
+      if (lastDelivered && lastDelivered.date) {
+        const dt = Date.parse(lastDelivered.date);
+        if (!Number.isNaN(dt) && (Date.now() - dt) / 86400000 >= 25) kind = 'jar_refill';
+      }
+    }
+    if (!kind) {
+      const hour = new Date().getHours();
+      if (hour >= 5 && hour < 11) kind = 'morning';
+      else if (hour >= 11 && hour < 17) kind = 'afternoon';
+      else kind = 'evening';
+      if (state.orders.length > 0 && Math.random() < 0.25) kind = 'recycle';
+    }
+      }
+
+  const list = (NUDGE_TEMPLATES[kind] && NUDGE_TEMPLATES[kind][lang]) || NUDGE_TEMPLATES.morning.en;
+  const tpl = list[Math.floor(Math.random() * list.length)];
+  const lastDelivered = state.orders.find((o) => String(o.status).toLowerCase() === 'delivered');
+  const lastItem = (lastDelivered?.rawItems?.[0]?.name) || 'Baduy honey jar';
+
+  const actionMap = {
+    bag_abandoned: () => openBagModal(),
+    jar_refill: () => switchTab('shop'),
+    morning: () => switchTab('shop'),
+    afternoon: () => switchTab('shop'),
+    evening: () => switchTab('shop'),
+    recycle: () => switchTab('club')
+  };
+
+  return {
+    kind,
+    title: tpl.title.replace('{name}', name).replace('{lastItem}', lastItem),
+    body: tpl.body.replace('{name}', name).replace('{lastItem}', lastItem),
+    cta: tpl.cta,
+    onAction: actionMap[kind] || (() => switchTab('shop'))
+  };
 }
 
-function renderMemberCardHtml() {
-  if (!state.member) return '';
-  const promo = getActivePromo();
-  const tierLabel = promo ? `${promo.label.toUpperCase()} • ${promo.discount}% OFF` : 'APIARY CLUB MEMBER';
-  const logoSrc = document.querySelector('header img')?.getAttribute('src') || 'logo.png';
-  const hexSvg = encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="28" height="48.5" viewBox="0 0 28 48.5"><path d="M14 0L28 8.08V24.25L14 32.33L0 24.25V8.08L14 0ZM14 32.33L28 40.41V48.5H0V40.41L14 32.33Z" fill="none" stroke="#08140d" stroke-width="1.6"/></svg>`);
-  return `
-    <div class="w-full aspect-[1.58/1] rounded-2xl shadow-xl relative overflow-hidden select-none p-[3px]"
-      style="background: linear-gradient(135deg, #e5c67b 0%, #9e7b36 45%, #dfc074 75%, #8a6828 100%);">
-      <div class="w-full h-full rounded-[14px] relative overflow-hidden flex flex-col justify-between p-4 sm:p-5"
-        style="background: radial-gradient(circle at 22% 28%, #1c3f2c 0%, #10261a 68%, #0b1b12 100%);">
-        <div class="absolute inset-[6px] rounded-[10px] border border-[#c9a456]/45 pointer-events-none"></div>
-        <div class="absolute inset-0 opacity-55 pointer-events-none"
-          style="background-image: url('data:image/svg+xml,${hexSvg}'); background-size: 26px 45px; mask-image: linear-gradient(135deg, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.08) 38%, rgba(0,0,0,0.12) 55%, rgba(0,0,0,0.95) 100%); -webkit-mask-image: linear-gradient(135deg, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.08) 38%, rgba(0,0,0,0.12) 55%, rgba(0,0,0,0.95) 100%);"></div>
+let _currentNudgeAction = null;
+function showCreativeNudge(forceKind = null, bypassCooldown = false) {
+  if (!bypassCooldown && !state.settings.remindersEnabled) return;
+  if (!bypassCooldown && (Date.now() - (state.settings.lastNudgeAt || 0)) < CONFIG.NUDGE_COOLDOWN_MS) return;
 
-        <div class="relative z-10 flex items-center gap-3 sm:gap-4 pt-0.5">
-          <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-full p-[2px] shrink-0 shadow-md"
-            style="background: linear-gradient(135deg, #ebd089, #8e6c2a);">
-            <img src="${esc(logoSrc)}" alt="Baduy Forest" class="w-full h-full rounded-full object-cover bg-[#132b1e]" />
-          </div>
-          <div class="font-serif text-lg sm:text-2xl font-semibold tracking-wide leading-tight drop-shadow"
-            style="color: #d8b76e;">Baduy Forest Honey</div>
-        </div>
+  const nudge = pickContextualNudge(forceKind);
+  _currentNudgeAction = nudge.onAction;
 
-        <div class="relative z-10 flex items-end justify-between gap-2 pt-2">
-          <div class="min-w-0">
-            <div class="text-[8px] sm:text-[9px] uppercase tracking-widest font-semibold" style="color: rgba(226,196,130,0.75);">Cardholder Name</div>
-            <div class="font-serif text-base sm:text-xl font-bold tracking-wide text-white truncate drop-shadow">${esc(getFullName())}</div>
+  const root = document.getElementById('bf-nudge-root');
+  if (root) {
+    root.innerHTML = `
+      <div class="nudge-card animate-nudge pointer-events-auto rounded-2xl border border-stone-200 bg-white/95 backdrop-blur-md shadow-xl p-3 flex items-start gap-2.5">
+        <img src="${CONFIG.LOGO_SRC}" alt="Baduy Forest" onerror="this.style.display='none'" class="w-10 h-10 rounded-xl object-cover border border-stone-200 bg-stone-900 shrink-0" />
+        <div class="min-w-0 flex-1">
+          <div class="flex items-start justify-between gap-2">
+            <div class="text-xs font-bold text-stone-900 leading-snug">${esc(nudge.title)}</div>
+            <button type="button" onclick="dismissNudge()" aria-label="Dismiss" class="text-stone-400 hover:text-stone-600 text-xs shrink-0">✕</button>
           </div>
-          <span class="px-2.5 py-0.5 rounded-full text-[9px] font-bold tracking-wider bg-black/40 border border-[#d4b26a]/45 shrink-0" style="color: #ebd089;">${tierLabel}</span>
-        </div>
-
-        <div class="relative z-10 pt-2 border-t border-[#c9a456]/60 flex items-center justify-between">
-          <div>
-            <div class="text-[8px] uppercase tracking-widest" style="color: rgba(226,196,130,0.7);">Membership No.</div>
-            <div class="font-mono text-xs sm:text-sm font-bold tracking-widest drop-shadow" style="color: #ebd089;">${esc(state.member.cardNo)}</div>
-          </div>
-          <div class="text-right">
-            <div class="text-[8px] uppercase tracking-widest" style="color: rgba(226,196,130,0.7);">Member Since</div>
-            <div class="text-[11px] font-semibold text-emerald-50">${esc(state.member.joinedDate)}</div>
+          <p class="text-[11px] text-stone-600 leading-snug mt-0.5">${esc(nudge.body)}</p>
+          <div class="mt-2 flex items-center gap-2">
+            <button type="button" onclick="triggerNudgeAction()" class="px-3 py-1 rounded-full bg-forest text-white text-[10px] font-bold">${esc(nudge.cta)}</button>
+            <span class="text-[9px] text-stone-400">Baduy Forest • now</span>
           </div>
         </div>
       </div>
-    </div>`;
-                                     }
+    `;
+    if (_nudgeHideTimer) clearTimeout(_nudgeHideTimer);
+    _nudgeHideTimer = setTimeout(dismissNudge, 9500);
+  }
 
-function joinApiaryClub() {
-  const fn = (document.getElementById('join-fname')?.value||'').trim();
-  const ln = (document.getElementById('join-lname')?.value||'').trim();
-  const ph = (document.getElementById('join-phone')?.value||'').trim();
-  if (!fn || !ph) return showToast(state.lang === 'id' ? 'Masukkan nama depan dan nomor WhatsApp' : 'Please enter your first name and WhatsApp number');
-  state.profile.firstName = fn; state.profile.lastName = ln; state.profile.phone = ph;
-  if (!state.member) state.member = {cardNo: generateMemberNo(), joinedDate: new Date().toLocaleDateString('en-GB',{month:'short',year:'numeric'})};
-  if (!state.promoCode) state.promoCode = 'BADUYFH10';
-  evaluateAutoTierUpgrade(false);
-  saveState(); syncProfileToCloud(); renderClub();
-  showToast(`Welcome ${fn}! Membership Card & discount unlocked.`);
-}
-
-const getRecyclePoints = () => (state.recycle.g900*10) + (state.recycle.g460*7) + (state.recycle.g280*5) + (state.recycle.pet*5);
-function adjRecycle(k, d) { state.recycle[k] = Math.max(0, (state.recycle[k]||0) + d); renderClub(); }
-function handleRecyclePhotos(input) {
-  const files = Array.from(input.files||[]).slice(0,4); if (!files.length) return;
-  state.recycle.files = files; state.recycle.photos = files.map(f => URL.createObjectURL(f)); renderClub();
-}
-
-function claimRecycleReward() {
-  const pts = getRecyclePoints();
-  if (pts < 100) return showToast(`Need ${100 - pts} more points (100 pts required)`);
-  if (!state.recycle.files.length) return showToast(state.lang === 'id' ? 'Unggah foto botol kosong terlebih dahulu' : 'Please upload a photo of your clean empty bottles first');
-  const r = state.recycle;
-  const rewardChosen = r.reward;
-  const breakdown = [
-    r.g900 ? `• 900g Glass Bottle: ${r.g900} pcs (${r.g900*10} pts)` : null,
-    r.g460 ? `• 460g Glass Bottle: ${r.g460} pcs (${r.g460*7} pts)` : null,
-    r.g280 ? `• 280g Glass Jar: ${r.g280} pcs (${r.g280*5} pts)` : null,
-    r.pet ? `• PET Plastic Bottle: ${r.pet} pcs (${r.pet*5} pts)` : null
-  ].filter(Boolean).join('\n');
-
-  const claimRecord = {
-    date: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
-    points: pts,
-    reward: rewardChosen,
-    summary: breakdown.replace(/\n/g, ' • ')
-  };
-  state.recycleHistory.unshift(claimRecord);
-
-  pushToCloud({
-    action: 'logRecycle',
-    claim: {
-      memberName: getFullName(),
-      cardNo: state.member?.cardNo || '',
-      phone: state.profile.phone || '',
-      email: state.profile.email || '',
-      g900: r.g900, g460: r.g460, g280: r.g280, pet: r.pet,
-      points: pts, reward: rewardChosen
+  // Also trigger OS notification if user opted in via Settings
+  if ('Notification' in window && Notification.permission === 'granted' && state.settings.remindersEnabled) {
+    if (navigator.serviceWorker && navigator.serviceWorker.ready) {
+      navigator.serviceWorker.ready.then((reg) => {
+        reg.showNotification(nudge.title, {
+          body: nudge.body, icon: CONFIG.LOGO_SRC, badge: CONFIG.LOGO_SRC, data: { url: './' }
+        }).catch(() => {});
+      });
     }
-  });
+  }
 
-  state.recycle = { g900: 0, g460: 0, g280: 0, pet: 0, reward: rewardChosen, photos: [], files: [] };
+  if (!bypassCooldown) {
+    state.settings.lastNudgeAt = Date.now();
+    state.settings.lastNudgeKey = nudge.kind;
+    saveState();
+  }
+}
+
+function dismissNudge() {
+  const root = document.getElementById('bf-nudge-root');
+  if (root) root.innerHTML = '';
+}
+function triggerNudgeAction() {
+  const fn = _currentNudgeAction;
+  dismissNudge();
+  if (typeof fn === 'function') fn();
+}
+
+function scheduleAutoNudge() {
+  if (_nudgeTimer) clearTimeout(_nudgeTimer);
+  _nudgeTimer = setTimeout(() => {
+    if (document.visibilityState === 'visible') showCreativeNudge();
+  }, 18000); // Wait 18s after opening so it feels natural, not jarring
+}
+
+async function enableBrowserNotifications() {
+  if (!('Notification' in window)) {
+    showToast(state.lang === 'id' ? 'Browser ini belum mendukung notifikasi push.' : 'This browser does not support OS notifications.', 'info');
+    return;
+  }
+  const perm = await Notification.requestPermission();
+  if (perm === 'granted') {
+    state.settings.remindersEnabled = true;
+    saveState();
+    showToast(state.lang === 'id' ? 'Notifikasi aktif! 🍯' : 'Notifications enabled! 🍯');
+    showCreativeNudge(null, true);
+  } else {
+    showToast(state.lang === 'id' ? 'Izin notifikasi ditolak di pengaturan browser.' : 'Notification permission was blocked.', 'info');
+  }
+  rerenderCurrentView();
+}
+
+// ---------------- SMALL UI & VERIFIED TICK HELPERS ----------------
+function blueTickSvg(title = 'Verified') {
+  return `<svg class="inline-block w-3.5 h-3.5 text-[#1D9BF0] shrink-0 align-text-bottom" viewBox="0 0 24 24" fill="currentColor" aria-label="${esc(title)}" role="img">
+    <path d="M22.5 12.5c0-1.58-.875-2.95-2.148-3.6.154-.435.238-.905.238-1.4 0-2.21-1.71-3.998-3.818-3.998-.47 0-.92.084-1.336.25C14.818 2.415 13.51 1.5 12 1.5s-2.816.917-3.437 2.25c-.415-.165-.866-.25-1.336-.25-2.11 0-3.818 1.79-3.818 4 0 .494.083.964.237 1.4-1.272.65-2.147 2.018-2.147 3.6 0 1.495.782 2.798 1.942 3.486-.02.17-.032.34-.032.514 0 2.21 1.708 4 3.818 4 .47 0 .92-.086 1.335-.25.62 1.334 1.926 2.25 3.437 2.25 1.512 0 2.818-.916 3.437-2.25.415.163.865.248 1.336.248 2.11 0 3.818-1.79 3.818-4 0-.174-.012-.344-.033-.513 1.158-.687 1.943-1.99 1.943-3.484zm-6.616-3.334l-4.334 6.5c-.145.217-.382.334-.625.334-.143 0-.288-.04-.416-.126l-.115-.094-2.415-2.415c-.293-.293-.293-.768 0-1.06s.768-.294 1.06 0l1.77 1.767 3.825-5.74c.23-.345.696-.436 1.04-.207.346.23.44.696.21 1.04z"/>
+  </svg>`;
+}
+
+function getProfileDisplayName() {
+  const full = `${state.profile.firstName || ''} ${state.profile.lastName || ''}`.trim();
+  return full || (state.lang === 'id' ? 'Pelanggan Baru' : 'Guest Member');
+}
+
+function getInitials(name) {
+  const parts = String(name || 'BF').trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return 'BF';
+  return (parts[0][0] + (parts[1] ? parts[1][0] : '')).toUpperCase();
+}
+
+function renderAvatarHtml(sizeCls = 'w-14 h-14') {
+  const name = getProfileDisplayName();
+  if (state.profile.avatar) {
+    return `<img src="${esc(state.profile.avatar)}" alt="${esc(name)}"
+      onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'${sizeCls} rounded-full bg-forest text-white font-serif font-bold text-lg flex items-center justify-center shrink-0',textContent:'${esc(getInitials(name))}'}))"
+      class="${sizeCls} rounded-full object-cover border border-stone-200 bg-stone-100 shrink-0" />`;
+  }
+  return `<div class="${sizeCls} rounded-full bg-forest text-white font-serif font-bold text-lg flex items-center justify-center shrink-0">${esc(getInitials(name))}</div>`;
+}
+
+function generateCardNo() {
+  const a = Math.floor(1000 + Math.random() * 9000);
+  const b = Math.floor(1000 + Math.random() * 9000);
+  return `BFH-${a}-${b}`;
+}
+
+function copyText(text, okMsg = 'Copied!') {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => showToast(okMsg)).catch(() => fallbackCopy(text, okMsg));
+  } else {
+    fallbackCopy(text, okMsg);
+  }
+}
+function fallbackCopy(text, okMsg) {
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    ta.remove();
+    showToast(okMsg);
+  } catch (_) {
+    showToast(text, 'info');
+  }
+}
+
+function getRecyclePoints() {
+  const c = state.recycleCounts || {};
+  return (Number(c.g900) || 0) * RECYCLE_RATES.g900 +
+         (Number(c.g460) || 0) * RECYCLE_RATES.g460 +
+         (Number(c.g280) || 0) * RECYCLE_RATES.g280 +
+         (Number(c.pet) || 0) * RECYCLE_RATES.pet;
+}
+
+function normalizeStatus(st) {
+  const s = String(st || 'placed').trim().toLowerCase();
+  if (s === 'paid') return 'payment_confirmed';
+  if (s === 'shipped') return 'otw';
+  if (s === 'cancelled') return 'canceled';
+  return s;
+}
+
+function getStatusMeta(rawStatus) {
+  const s = normalizeStatus(rawStatus);
+  const isId = state.lang === 'id';
+  const map = {
+    placed:            { label: isId ? 'Pesanan Dibuat' : 'Order Placed',        short: isId ? 'Menunggu Ongkir' : 'Awaiting Quote', icon: '🕒', textCls: 'text-amber-800',  bgCls: 'bg-amber-50' },
+    payment_confirmed: { label: isId ? 'Pembayaran Diterima' : 'Payment Confirmed', short: isId ? 'Lunas' : 'Paid', icon: '✓', textCls: 'text-sky-700', bgCls: 'bg-sky-50' },
+    preparing:         { label: isId ? 'Sedang Disiapkan' : 'Preparing Order',   short: isId ? 'Disiapkan' : 'Preparing', icon: '📦', textCls: 'text-amber-800', bgCls: 'bg-amber-50' },
+    otw:               { label: isId ? 'Kurir Sedang OTW' : 'On The Way (OTW)',  short: 'OTW', icon: '🛵', textCls: 'text-forest', bgCls: 'bg-emerald-50' },
+    delivered:         { label: isId ? 'Pesanan Diterima' : 'Order Delivered',   short: isId ? 'Selesai' : 'Delivered', icon: '✓', textCls: 'text-forest', bgCls: 'bg-emerald-50' },
+    canceled:          { label: isId ? 'Pesanan Dibatalkan' : 'Order Canceled',  short: isId ? 'Batal' : 'Canceled', icon: '!', textCls: 'text-red-700', bgCls: 'bg-red-50' }
+  };
+  return map[s] || map.placed;
+}
+
+function isOrderOngoing(order) {
+  const s = normalizeStatus(order.status);
+  return ['placed', 'payment_confirmed', 'preparing', 'otw'].includes(s);
+}
+function isOrderCancelable(order) {
+  const s = normalizeStatus(order.status);
+  return ['placed', 'payment_confirmed', 'preparing'].includes(s);
+}
+function isOrderScheduled(order) {
+  if (order.scheduledDate && isOrderOngoing(order)) return true;
+  if (typeof order.items === 'string' && order.items.includes('[Scheduled:') && isOrderOngoing(order)) return true;
+  return false;
+}
+function extractScheduledDate(order) {
+  if (order.scheduledDate) return order.scheduledDate;
+  const m = String(order.items || '').match(/\[Scheduled:\s*([^\]]+)\]/);
+  return m ? m[1].trim() : '';
+}
+function isHamperOrder(order) {
+  if (Array.isArray(order.rawItems) && order.rawItems.some((it) => it.kind === 'hamper')) return true;
+  return /box|hamper|feast|legacy|duo|ceramic|custom/i.test(String(order.items || ''));
+}
+
+// ---------------- CLUB VIEW (Card lives ONLY here • Zero public promos) ----------------
+function renderClub() {
+  const wrap = document.getElementById('club-tiers');
+  if (!wrap) return;
+  const isId = state.lang === 'id';
+  const hasCard = Boolean(state.member.cardNo);
+  const memberName = `${state.profile.firstName || ''} ${state.profile.lastName || ''}`.trim() || (isId ? 'Anggota Apiary' : 'Apiary Member');
+  const isEmailOk = Boolean(state.profile.emailVerified);
+  const isPhoneOk = Boolean(state.profile.phoneVerified);
+  const pts = getRecyclePoints();
+  const pct = Math.min(100, pts);
+  const remaining = Math.max(0, 100 - pts);
+
+  // Digital Membership Card (fixed logo.png?v=15, no fake VIP 20% badge)
+  const cardHtml = `
+    <div class="rounded-3xl p-5 text-white shadow-lg border border-amber-300/40 relative overflow-hidden"
+      style="background: radial-gradient(circle at top right, #295941, #132B1F 65%, #0D1F16);">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <img src="${CONFIG.LOGO_SRC}" alt="Baduy Forest Honey" onerror="this.style.visibility='hidden'"
+            class="w-11 h-11 rounded-full object-cover border border-amber-200/60 bg-stone-900 shrink-0" />
+          <div class="min-w-0">
+            <div class="font-serif text-lg font-semibold text-amber-100 leading-tight truncate">Baduy Forest Honey</div>
+            <div class="text-[10px] tracking-widest uppercase text-emerald-200/75">Apiary Club</div>
+          </div>
+        </div>
+        <span class="px-2.5 py-1 rounded-full bg-white/10 border border-amber-200/35 text-[9px] font-bold tracking-wider uppercase text-amber-100 shrink-0">
+          ${hasCard ? (isEmailOk ? (isId ? 'TERVERIFIKASI' : 'VERIFIED') : 'MEMBER') : (isId ? 'PRATINJAU' : 'PREVIEW')}
+        </span>
+      </div>
+
+      <div class="mt-6">
+        <div class="text-[9px] tracking-widest uppercase text-emerald-200/65">${isId ? 'Nama Pemegang Kartu' : 'Cardholder Name'}</div>
+        <div class="font-serif text-2xl font-semibold text-white mt-0.5 truncate">${esc(memberName)}</div>
+      </div>
+
+      <div class="mt-5 pt-3 border-t border-white/15 flex items-end justify-between gap-2">
+        <div>
+          <div class="text-[9px] tracking-widest uppercase text-emerald-200/65">${isId ? 'No. Member' : 'Membership No.'}</div>
+          <div class="text-sm font-mono font-bold tracking-wider text-amber-100 mt-0.5">${hasCard ? esc(state.member.cardNo) : 'BFH-••••-••••'}</div>
+        </div>
+        <div class="text-right">
+          <div class="text-[9px] tracking-widest uppercase text-emerald-200/65">${isId ? 'Bergabung' : 'Member Since'}</div>
+          <div class="text-xs font-semibold text-white mt-0.5">${hasCard ? esc(state.member.joinedDate || todayDateShort()) : '—'}</div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  const cardAction = hasCard
+    ? `<button type="button" onclick="shareMemberCardToWa()"
+        class="w-full py-2.5 rounded-full border border-stone-200 bg-white text-stone-800 text-xs font-semibold shadow-xs active:scale-[0.99] transition">
+        ${isId ? 'Kirim Kartu Member ke WhatsApp Kami →' : 'Share Membership Card to WhatsApp →'}
+      </button>`
+    : `<button type="button" onclick="joinApiaryClub()"
+        class="w-full py-3 rounded-full bg-forest text-white text-xs font-bold shadow-sm active:scale-[0.99] transition">
+        ${isId ? 'Daftar Klub Gratis & Buat Kartu →' : 'Join Apiary Club Free →'}
+      </button>`;
+
+  // Personal Codes ONLY (zero hardcoded public codes!)
+  const myPromosHtml = state.myPromos.length
+    ? `<div class="rounded-2xl border border-stone-200 bg-white p-4 space-y-2.5 shadow-xs">
+        <div class="text-[10px] font-bold uppercase tracking-wider text-forest">${isId ? 'Kode Promo Pribadimu' : 'Your Personal Promo Codes'}</div>
+        ${state.myPromos.map((mp, idx) => `
+          <div class="rounded-xl bg-emerald-50 border border-forest/20 p-3 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="font-mono text-sm font-bold text-stone-900">${esc(mp.code)}</div>
+              <div class="text-[10px] text-stone-600">${mp.discount}% OFF • ${mp.freeShipping ? (isId ? 'Termasuk ongkir' : 'Includes delivery') : (isId ? 'Sekali pakai • belum termasuk ongkir' : 'Single-use • excl. shipping')}</div>
+            </div>
+            <div class="flex gap-1.5 shrink-0">
+              <button type="button" onclick="copyPersonalPromo(${idx})" class="px-2.5 py-1.5 rounded-full border border-stone-200 bg-white text-[10px] font-semibold text-stone-700">${isId ? 'Salin' : 'Copy'}</button>
+              <button type="button" onclick="applyPersonalPromo(${idx})" class="px-3 py-1.5 rounded-full bg-forest text-white text-[10px] font-semibold">${isId ? 'Pakai' : 'Use'}</button>
+            </div>
+          </div>
+        `).join('')}
+      </div>`
+    : '';
+
+  // Task 1 — Welcome 10% OFF (NO free delivery)
+  const welcomeIssued = state.myPromos.some((p) => p.source === 'welcome');
+  const welcomeTaskHtml = `
+    <div class="rounded-2xl border border-stone-200 bg-white p-4 space-y-3 shadow-xs">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-forest">${isId ? 'TUGAS 1 • SELAMAT DATANG' : 'TASK 1 • MEMBER WELCOME'}</span>
+          <h3 class="font-serif text-xl font-semibold text-stone-900 leading-tight mt-0.5">${isId ? 'Buka Diskon 10% Pertamamu' : 'Unlock Your 10% Welcome Code'}</h3>
+          <p class="text-[11px] text-stone-500 mt-0.5">${isId ? 'Sekali pakai, khusus akunmu. Ongkir dihitung terpisah sesuai lokasi.' : 'Personal single-use code for honey & hampers. Shipping quoted separately (no free delivery).'}</p>
+        </div>
+        <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-forest text-[11px] font-bold shrink-0">10% OFF</span>
+      </div>
+
+      <div class="space-y-1.5 text-xs">
+        <div class="flex items-center justify-between rounded-xl bg-stone-50 px-3 py-2">
+          <span>${hasCard ? '✅' : '1️⃣'} ${isId ? 'Buat Kartu Member Gratis' : 'Create Free Member Card'}</span>
+          ${hasCard ? `<span class="text-[10px] font-semibold text-forest">${isId ? 'Selesai' : 'Done'}</span>` : `<button type="button" onclick="joinApiaryClub()" class="text-[10px] font-bold text-forest">${isId ? 'Buat' : 'Start'}</button>`}
+        </div>
+        <div class="flex items-center justify-between rounded-xl bg-stone-50 px-3 py-2">
+          <span class="flex items-center gap-1">${isEmailOk ? blueTickSvg() : '2️⃣'} ${isId ? 'Verifikasi Email / Google' : 'Verify Email / Google (OTP)'}</span>
+          ${isEmailOk ? `<span class="text-[10px] font-semibold text-forest">${isId ? 'Terverifikasi' : 'Verified'}</span>` : `<button type="button" onclick="openEmailOtpModal()" class="text-[10px] font-bold text-forest">${isId ? 'Verifikasi' : 'Verify'}</button>`}
+        </div>
+        <div class="flex items-center justify-between rounded-xl bg-stone-50 px-3 py-2">
+          <span>${isPhoneOk ? '✅' : '3️⃣'} ${isId ? 'Verifikasi No. WhatsApp (Opsional)' : 'Verify WhatsApp Number (Recommended)'}</span>
+          ${isPhoneOk ? `<span class="text-[10px] font-semibold text-forest">${isId ? 'Terverifikasi' : 'Verified'}</span>` : `<button type="button" onclick="openWaVerifyModal()" class="text-[10px] font-bold text-forest">${isId ? 'Verifikasi' : 'Verify'}</button>`}
+        </div>
+      </div>
+
+      <button id="claim-welcome-btn" type="button" onclick="claimWelcomePromo()" ${welcomeIssued ? 'disabled' : ''}
+        class="w-full py-2.5 rounded-full text-xs font-bold transition ${welcomeIssued ? 'bg-stone-100 text-stone-400 cursor-not-allowed' : (hasCard && isEmailOk ? 'bg-forest text-white active:scale-[0.99]' : 'bg-stone-200 text-stone-500')}">
+        ${welcomeIssued
+          ? (isId ? '✓ Kode Welcome 10% Sudah Dibuka' : '✓ Welcome 10% Code Already Unlocked')
+          : (isId ? 'Klaim Kode Welcome 10% OFF' : 'Unlock My 10% OFF Welcome Code')}
+      </button>
+    </div>
+  `;
+
+  // Task 2 — Bottle Recycling Loop (100 pts = Free 140g Jar + 20% OFF!)
+  const rows = [
+    { key: 'g900', label: isId ? 'Botol Kaca 900g' : '900g Glass Bottle', pts: RECYCLE_RATES.g900 },
+    { key: 'g460', label: isId ? 'Botol Kaca 460g' : '460g Glass Bottle', pts: RECYCLE_RATES.g460 },
+    { key: 'g280', label: isId ? 'Toples Kaca 280g' : '280g Glass Jar', pts: RECYCLE_RATES.g280 },
+    { key: 'pet',  label: isId ? 'Botol PET (semua ukuran)' : 'PET Bottle (any size)', pts: RECYCLE_RATES.pet }
+  ];
+
+  const recycleClaimsHtml = state.recycleClaims.length
+    ? `<div class="pt-2 border-t border-stone-100 space-y-1.5">
+        <div class="text-[10px] font-bold uppercase tracking-wider text-stone-400">${isId ? 'Riwayat Klaim Daur Ulang' : 'Recent Recycling Claims'}</div>
+        ${state.recycleClaims.slice(0, 4).map((rc) => {
+          const approved = String(rc.approvalStatus || '').toLowerCase() === 'approved';
+          return `<div class="rounded-xl bg-stone-50 px-3 py-2 flex items-center justify-between gap-2 text-[11px]">
+            <div class="min-w-0">
+              <div class="font-semibold text-stone-800 truncate">${esc(rc.claimId)} • ${esc(rc.reward)}</div>
+              <div class="text-[10px] text-stone-500">${esc(rc.date || '')}${rc.issuedPromoCode ? ` • <strong class="text-forest">${esc(rc.issuedPromoCode)}</strong>` : ''}</div>
+            </div>
+            <span class="px-2 py-0.5 rounded-full text-[9px] font-bold shrink-0 ${approved ? 'bg-emerald-50 text-forest' : 'bg-amber-50 text-amber-800'}">
+              ${esc(rc.approvalStatus || 'Pending')}
+            </span>
+          </div>`;
+        }).join('')}
+      </div>`
+    : '';
+
+  const recycleHtml = `
+    <div class="rounded-2xl border border-stone-200 bg-white p-4 space-y-3 shadow-xs">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-forest">♻️ ${isId ? 'TUGAS 2 • BERULANG' : 'TASK 2 • REPEATABLE LOOP'}</span>
+          <h3 class="font-serif text-xl font-semibold text-stone-900 leading-tight mt-0.5">${isId ? 'Tukar Botol Kosong → 140g Gratis + 20% OFF' : 'Recycle Bottles → Free 140g + 20% OFF'}</h3>
+          <p class="text-[11px] text-stone-500 mt-0.5">${isId ? 'Kumpulkan 100 poin, kirim foto bukti di WhatsApp. Setelah disetujui, dapat 1 toples 140g gratis + kode 20% OFF baru!' : 'Hit 100 pts & send rinsed bottle proof via WhatsApp. Once approved, earn 1 free 140g jar + a fresh single-use 20% OFF code!'}</p>
+        </div>
+        <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-forest text-[11px] font-bold shrink-0">${pts}/100</span>
+      </div>
+
+      <div class="w-full h-2.5 rounded-full bg-stone-100 overflow-hidden">
+        <div class="h-full bg-forest rounded-full transition-all duration-300" style="width:${pct}%"></div>
+      </div>
+
+      <div class="space-y-1.5">
+        ${rows.map((r) => `
+          <div class="flex items-center justify-between rounded-xl bg-stone-50 px-3 py-2 text-xs">
+            <div>
+              <div class="font-semibold text-stone-800">${esc(r.label)}</div>
+              <div class="text-[10px] text-stone-500">+${r.pts} pts / ${isId ? 'botol' : 'item'}</div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="adjustRecycle('${r.key}', -1)" class="w-7 h-7 rounded-full border border-stone-200 bg-white text-xs font-bold">−</button>
+              <span class="w-5 text-center font-bold">${Number(state.recycleCounts[r.key]) || 0}</span>
+              <button type="button" onclick="adjustRecycle('${r.key}', 1)" class="w-7 h-7 rounded-full bg-forest text-white text-xs font-bold">＋</button>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        ${['Red Honey 140g', 'Black Honey 140g'].map((rw) => `
+          <button type="button" onclick="state.recycleReward='${rw}'; saveState(); renderClub();"
+            class="py-2 px-2 rounded-xl border text-[11px] font-semibold transition ${state.recycleReward === rw ? 'border-forest bg-emerald-50 text-forest' : 'border-stone-200 bg-white text-stone-600'}">
+            ${rw}
+          </button>
+        `).join('')}
+      </div>
+
+      <button type="button" onclick="submitRecycleClaim()" ${pts < 100 ? 'disabled' : ''}
+        class="w-full py-2.5 rounded-full text-xs font-bold transition ${pts >= 100 ? 'bg-forest text-white active:scale-[0.99]' : 'bg-stone-200 text-stone-500 cursor-not-allowed'}">
+        ${pts >= 100
+          ? (isId ? 'Klaim 140g Gratis + 20% OFF via WhatsApp →' : 'Claim Free 140g + 20% OFF on WhatsApp →')
+          : (isId ? `Kurang ${remaining} poin lagi untuk klaim` : `${remaining} more pts to unlock Free 140g + 20% OFF`)}
+      </button>
+      <p class="text-[10px] text-stone-400 leading-snug">
+        ${isId ? 'Botol harus dibilas bersih, kering & tidak retak. Lampirkan foto di chat WhatsApp setelah menekan Klaim.' : 'Containers must be rinsed clean, dry & uncracked. Attach your bottle photo in WhatsApp after tapping Claim.'}
+      </p>
+
+      ${recycleClaimsHtml}
+    </div>
+  `;
+
+  wrap.innerHTML = cardHtml + cardAction + myPromosHtml + welcomeTaskHtml + recycleHtml;
+}
+
+function copyPersonalPromo(idx) {
+  const mp = state.myPromos[idx];
+  if (mp) copyText(mp.code, `Copied ${mp.code}`);
+}
+
+function applyPersonalPromo(idx) {
+  const mp = state.myPromos[idx];
+  if (!mp) return;
+  state.activePromo = { code: mp.code, discount: mp.discount, freeShipping: Boolean(mp.freeShipping), source: mp.source || '' };
+  saveState();
+  showToast(`✓ ${mp.code} (${mp.discount}% OFF) ready in Bag!`);
+  openBagModal();
+}
+
+async function joinApiaryClub() {
+  if (!state.member.cardNo) {
+    state.member.cardNo = generateCardNo();
+    state.member.joinedDate = todayDateShort();
+    saveState();
+  }
+  try {
+    await apiPost({ action: 'upsertMember', profile: state.profile, member: state.member });
+  } catch (_) {}
+  renderClub();
+  showToast(state.lang === 'id' ? 'Kartu member berhasil dibuat!' : 'Membership card activated!');
+  if (!state.profile.emailVerified) openEmailOtpModal();
+}
+
+function shareMemberCardToWa() {
+  const name = getProfileDisplayName();
+  openWaLink([
+    `Halo Baduy Forest Honey! 🍯`,
+    `My Apiary Club Membership Card:`,
+    `Name: ${name}`,
+    `Card No: *${state.member.cardNo}*`,
+    `Joined: ${state.member.joinedDate || todayDateShort()}`
+  ].join('\n'));
+}
+
+async function claimWelcomePromo() {
+  if (!state.member.cardNo) { joinApiaryClub(); return; }
+  if (!state.profile.emailVerified) { openEmailOtpModal(); return; }
+  const btn = document.getElementById('claim-welcome-btn');
+  if (btn) { btn.disabled = true; btn.textContent = state.lang === 'id' ? 'Memproses...' : 'Generating code...'; }
+  try {
+    const res = await apiPost({ action: 'claimWelcomePromo', ...getIdentifiers() });
+    if (!res || !res.ok) throw new Error(res?.error || 'Could not claim promo.');
+    if (res.promo) {
+      const exists = state.myPromos.some((p) => p.code.toUpperCase() === res.promo.code.toUpperCase());
+      if (!exists) state.myPromos.unshift(res.promo);
+      state.activePromo = res.promo;
+      saveState();
+      showToast(res.alreadyIssued ? `Your welcome code: ${res.promo.code}` : `🎉 Unlocked ${res.promo.code} (10% OFF)!`);
+    }
+    renderClub();
+  } catch (err) {
+    showToast(err.message, 'danger');
+    renderClub();
+  }
+}
+
+function adjustRecycle(key, delta) {
+  const cur = Number(state.recycleCounts[key]) || 0;
+  state.recycleCounts[key] = Math.max(0, cur + delta);
+  saveState();
+  renderClub();
+}
+
+async function submitRecycleClaim() {
+  const pts = getRecyclePoints();
+  if (pts < 100) return;
+  if (!state.member.cardNo) {
+    state.member.cardNo = generateCardNo();
+    state.member.joinedDate = todayDateShort();
+  }
+  const c = state.recycleCounts;
+  const claim = {
+    memberName: getProfileDisplayName(),
+    cardNo: state.member.cardNo,
+    phone: normalizePhone(state.profile.phone || state.checkoutDraft.recipientPhone),
+    email: (state.profile.email || '').trim().toLowerCase(),
+    g900: Number(c.g900) || 0, g460: Number(c.g460) || 0, g280: Number(c.g280) || 0, pet: Number(c.pet) || 0,
+    points: pts, reward: state.recycleReward
+  };
+
+  let claimId = 'RC-LOCAL';
+  try {
+    const res = await apiPost({ action: 'logRecycle', claim });
+    if (res && res.ok && res.claimId) claimId = res.claimId;
+  } catch (_) {}
+
+  state.recycleClaims.unshift({
+    claimId, date: `${todayDateShort()}, ${nowTimeShort()} WIB`,
+    points: pts, reward: claim.reward, approvalStatus: 'Pending', issuedPromoCode: ''
+  });
+  state.recycleCounts = { g900: 0, g460: 0, g280: 0, pet: 0 };
   saveState();
   renderClub();
 
-  const msg = [
-    'Hello Baduy Forest Honey! I would like to claim my Bottle Recycling Reward:','',
-    `*Member Name:* ${getFullName()}`,
-    state.member ? `*Membership Card:* ${state.member.cardNo}` : null,
-    state.profile.phone ? `*WhatsApp:* ${state.profile.phone}` : null,
-    `*Total Points:* ${pts} pts`,
-    `*Chosen Free Reward:* 1× ${rewardChosen}`,'',
-    '*Empty Containers Returned:*',
-    breakdown,'',
-    'I will attach the photo of my clean empty containers right below!'
-  ].filter(Boolean).join('\n');
-  showToast('Opening Baduy Forest Honey WhatsApp — attach your photo in chat!');
-  openOfficialWhatsApp(msg);
+  openWaLink([
+    `Halo Baduy Forest Honey! ♻️`,
+    `Bottle Recycling Claim: *${claimId}*`,
+    `Member: ${claim.memberName} (${claim.cardNo})`,
+    `Counts: 900g×${claim.g900}, 460g×${claim.g460}, 280g×${claim.g280}, PET×${claim.pet}`,
+    `Total Points: *${pts} pts*`,
+    `Selected Free Jar: *${claim.reward}* (+ 20% OFF promo upon approval)`,
+    ``,
+    `Attached below is my photo proof of the rinsed clean bottles! 🙏`
+  ].join('\n'));
 }
 
-function renderClub() {
-  const el = document.getElementById('club-tiers'); if (!el) return;
-  const promo = getActivePromo(), pts = getRecyclePoints(), pct = Math.min(100, pts);
-  const loyalty = getLoyaltyStats();
+// ---------------- CLEAN ACCOUNT PAGE (Zero card graphics, zero card numbers, blue tick) ----------------
+function renderAccount() {
+  const wrap = document.getElementById('account-content');
+  if (!wrap) return;
+  const isId = state.lang === 'id';
+  const name = getProfileDisplayName();
+  const ongoingCount = state.orders.filter(isOrderOngoing).length;
 
-  const memberSection = state.member ? `${renderMemberCardHtml()}<button onclick="shareMemberCard()" class="w-full py-2.5 rounded-xl bg-white border border-stone-200 text-xs font-semibold text-forest shadow-sm">${t('shareCardBtn')}</button>` : `
-    <div class="bg-white rounded-2xl border-2 border-forest/25 p-4 space-y-3 shadow-sm">
-      <div><span class="text-[10px] font-bold uppercase tracking-widest text-forest">${t('freeMembershipTag')}</span><h3 class="font-serif text-xl font-semibold text-stone-900 mt-0.5">${t('joinTitle')}</h3><p class="text-xs text-stone-500 mt-1">${t('joinSub')}</p></div>
-      <div class="grid grid-cols-2 gap-2"><input id="join-fname" type="text" value="${esc(state.profile.firstName)}" placeholder="${t('firstNamePh')}" class="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs" /><input id="join-lname" type="text" value="${esc(state.profile.lastName)}" placeholder="${t('lastNamePh')}" class="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs" /></div>
-      <input id="join-phone" type="tel" value="${esc(state.profile.phone)}" placeholder="${t('joinWhatsappPh')}" class="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs" />
-      <button onclick="joinApiaryClub()" class="w-full py-3 rounded-xl bg-forest text-white text-xs font-semibold shadow-sm active:scale-95 transition">${t('joinBtn')}</button>
-    </div>`;
+  wrap.innerHTML = `
+    <!-- Clean Profile Header (NO card number, NO Cloud Synced pill!) -->
+    <div class="rounded-3xl border border-stone-200 bg-white p-4 shadow-xs space-y-3">
+      <div class="flex items-start gap-3">
+        ${renderAvatarHtml('w-14 h-14')}
+        <div class="min-w-0 flex-1">
+          <div class="flex items-start justify-between gap-2">
+            <h2 class="font-serif text-[22px] leading-tight font-semibold text-stone-900 truncate">${esc(name)}</h2>
+            <button type="button" onclick="openEditProfileModal()"
+              class="px-3 py-1 rounded-full border border-stone-200 bg-stone-50 text-[11px] font-semibold text-stone-700 shrink-0">
+              ${isId ? 'Ubah' : 'Edit'}
+            </button>
+          </div>
 
-  const promoSection = promo ? `<div class="bg-forest text-white rounded-2xl p-4 flex items-center justify-between shadow-sm"><div><span class="text-[10px] uppercase tracking-widest text-emerald-200/80 font-bold">${t('activePromoTag')}</span><h3 class="font-serif text-2xl font-semibold">${promo.code} (${promo.discount}% OFF)</h3><p class="text-xs text-emerald-100/85">${promo.label}${promo.freeShipping?` • ${t('free')} ${t('delivery')}`:''}</p></div><button onclick="removePromoCode('club')" class="px-3.5 py-1.5 rounded-full bg-white/15 text-xs font-semibold">${t('remove')}</button></div>` : `<div class="bg-white rounded-2xl border border-stone-200 p-4 space-y-2.5 shadow-sm"><div class="text-[10px] font-bold uppercase tracking-widest text-forest">${t('inviteCodeTag')}</div><div class="flex gap-2"><input id="club-code-input" type="text" placeholder="${t('enterPromoPh')}" class="flex-1 rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs uppercase font-semibold" /><button onclick="applyPromoCode(document.getElementById('club-code-input').value,'club')" class="px-5 py-2.5 rounded-xl bg-stone-800 text-white text-xs font-semibold">${t('apply')}</button></div></div>`;
+          <!-- Gmail + Blue Verified Tick -->
+          <div class="mt-1 flex items-center gap-1.5 text-xs text-stone-600 min-w-0">
+            <span class="truncate">${state.profile.email ? esc(state.profile.email) : (isId ? 'Belum ada email' : 'No email added')}</span>
+            ${state.profile.email && state.profile.emailVerified
+              ? blueTickSvg('Email / Google Verified')
+              : `<button type="button" onclick="openEmailOtpModal()" class="text-[10px] font-bold text-forest shrink-0 underline">${isId ? 'Verifikasi' : 'Verify'}</button>`}
+          </div>
 
-  const tierUpgradeSection = `
-    <div class="bg-white rounded-2xl border border-stone-200 p-4 space-y-3 shadow-sm">
-      <div class="flex items-start justify-between gap-2">
-        <div>
-          <span class="text-[10px] font-bold uppercase tracking-widest text-forest">${t('tierPathTag')}</span>
-          <h3 class="font-serif text-xl font-semibold text-stone-900 mt-0.5">${t('tierPathTitle')}</h3>
+          <!-- Contact Number + Option D WA Verify -->
+          <div class="mt-1 flex items-center gap-1.5 text-xs text-stone-600 min-w-0">
+            <span class="truncate">📱 ${state.profile.phone ? esc(state.profile.phone) : (isId ? 'Belum ada WhatsApp' : 'No WhatsApp added')}</span>
+            ${state.profile.phone && state.profile.phoneVerified
+              ? `<span class="px-1.5 py-0.5 rounded-full bg-emerald-50 text-forest text-[9px] font-bold shrink-0">✓ WA</span>`
+              : `<button type="button" onclick="openWaVerifyModal()" class="text-[10px] font-bold text-forest shrink-0 underline">${isId ? 'Verifikasi' : 'Verify'}</button>`}
+          </div>
         </div>
-        <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-forest text-xs font-bold shrink-0">${formatRp(loyalty.totalSpend)}</span>
       </div>
-      <div class="w-full h-2.5 bg-stone-100 rounded-full overflow-hidden">
-        <div class="h-full bg-forest transition-all duration-300" style="width:${loyalty.progressPct}%"></div>
-      </div>
-      <p class="text-xs text-stone-600 leading-relaxed">
-        ${loyalty.nextTier
-          ? `<strong>${formatRp(loyalty.remainingSpend)}</strong> ${t('tierNextPrompt')} <strong>${loyalty.nextTier.name} (${loyalty.nextTier.discount}% OFF + ${t('free')} ${t('delivery')})</strong>.`
-          : `✓ ${t('tierMaxReached')}`}
-      </p>
-      <div class="grid grid-cols-3 gap-1.5 text-center pt-1">
-        ${CLUB_TIERS.map(ct => {
-          const reached = loyalty.totalSpend >= ct.minSpend || promo?.tierId === ct.id;
-          return `<div class="p-2 rounded-xl border ${reached?'border-forest bg-emerald-50':'border-stone-200 bg-stone-50'}">
-            <div class="text-[10px] font-bold ${reached?'text-forest':'text-stone-500'}">${ct.discount}% OFF</div>
-            <div class="text-[11px] font-semibold text-stone-900 truncate mt-0.5">${ct.name}</div>
-            <div class="text-[9px] text-stone-400 mt-0.5">${ct.minSpend===0?'Member':formatRp(ct.minSpend)}</div>
-          </div>`;
-        }).join('')}
-      </div>
-    </div>`;
 
-const recycleSection = `
-    <div class="bg-white rounded-2xl border border-stone-200 p-4 space-y-3 shadow-sm">
-      <div class="flex items-start justify-between gap-2">
-        <div><span class="text-[10px] font-bold uppercase tracking-widest text-forest">${t('ecoTag')}</span><h3 class="font-serif text-xl font-semibold text-stone-900 mt-0.5">${t('ecoTitle')}</h3><p class="text-xs text-stone-500 mt-0.5">${t('ecoSub')}</p></div>
-        <span class="px-2.5 py-1 rounded-full text-xs font-bold whitespace-nowrap shrink-0 ${pts>=100?'bg-emerald-100 text-forest':'bg-stone-100 text-stone-700'}">${pts} / 100 pts</span>
-      </div>
-      <div class="w-full h-2.5 bg-stone-100 rounded-full overflow-hidden"><div class="h-full bg-forest transition-all duration-300" style="width:${pct}%"></div></div>
-      <div class="space-y-2 text-xs">
-        ${[['g900','900g Glass Bottle (10 pts • 10 = 100 pts)'],['g460','460g Glass Bottle (7 pts • 15 = 105 pts)'],['g280','280g Glass Jar (5 pts • 20 = 100 pts)'],['pet','PET Plastic Bottle Any Size (5 pts • 20 = 100 pts)']].map(([k,l]) => `<div class="flex items-center justify-between bg-stone-50 px-3 py-2 rounded-xl border border-stone-200"><span class="text-stone-700 font-medium text-[11px] pr-2">${l}</span><div class="flex items-center gap-2 shrink-0"><button onclick="adjRecycle('${k}',-1)" class="w-6 h-6 rounded-full bg-white border text-xs font-bold">−</button><span class="w-5 text-center font-bold">${state.recycle[k]}</span><button onclick="adjRecycle('${k}',1)" class="w-6 h-6 rounded-full bg-forest text-white text-xs font-bold">+</button></div></div>`).join('')}
+      ${(!state.profile.emailVerified) ? `<div id="bf-google-signin-slot" class="pt-1 flex justify-center"></div>` : ''}
+    </div>
+
+    <!-- Single Clean Link to Club (NO card number shown here!) -->
+    <button type="button" onclick="switchTab('club')"
+      class="w-full rounded-2xl border border-amber-300/60 bg-amber-50 px-4 py-3 flex items-center justify-between gap-2 text-left shadow-xs active:scale-[0.99] transition">
+      <span class="flex items-center gap-2 text-xs font-semibold text-amber-950">
+        <span aria-hidden="true">★</span>
+        <span>${isId ? 'Lihat Kartu Member' : 'View Membership Card'}</span>
+      </span>
+      <span class="text-xs font-bold text-amber-900">→</span>
+    </button>
+
+    <!-- Professional Menu List -->
+    <div class="rounded-3xl border border-stone-200 bg-white divide-y divide-stone-100 overflow-hidden shadow-xs">
+      <button type="button" onclick="openEditProfileModal()" class="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-stone-50 transition">
+        <div class="min-w-0">
+          <div class="text-xs font-semibold text-stone-900">${isId ? 'Info Pribadi & Alamat Tersimpan' : 'Personal Info & Saved Address'}</div>
+          <div class="text-[11px] text-stone-500 truncate mt-0.5">${state.profile.address ? esc(state.profile.address) : (isId ? 'Tambahkan alamat pengiriman default' : 'Set your default delivery address')}</div>
+        </div>
+        <span class="text-stone-400 text-sm">›</span>
+      </button>
+
+      <button type="button" onclick="switchTab('activity')" class="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-stone-50 transition">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-semibold text-stone-900">${isId ? 'Aktivitas & Pesanan' : 'Activity'}</span>
+            ${ongoingCount > 0 ? `<span class="px-1.5 py-0.5 rounded-full bg-forest text-white text-[9px] font-bold">${ongoingCount}</span>` : ''}
+          </div>
+          <div class="text-[11px] text-stone-500 mt-0.5">${isId ? 'Riwayat, status OTW live, jadwal & draft' : 'Order history, live OTW timeline, scheduled & draft'}</div>
+        </div>
+        <span class="text-stone-400 text-sm">›</span>
+      </button>
+
+      <button type="button" onclick="switchTab('settings')" class="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-stone-50 transition">
+        <div class="min-w-0">
+          <div class="text-xs font-semibold text-stone-900">${isId ? 'Pengaturan' : 'Settings'}</div>
+          <div class="text-[11px] text-stone-500 mt-0.5">${isId ? 'Sinkron cloud, pulihkan akun, notifikasi & keluar' : 'Cloud sync, restore account, notifications & sign out'}</div>
+        </div>
+        <span class="text-stone-400 text-sm">›</span>
+      </button>
+
+      <button type="button" onclick="openLabModal()" class="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-stone-50 transition">
+        <div class="min-w-0">
+          <div class="text-xs font-semibold text-stone-900">${isId ? 'Hasil Uji Lab & Sertifikat Halal' : 'Lab-Tested Purity & 100% Halal'}</div>
+          <div class="text-[11px] text-stone-500 mt-0.5">${isId ? 'Madu hutan liar murni dari Banten' : 'Raw wild harvest from Hutan Baduy, Banten'}</div>
+        </div>
+        <span class="text-stone-400 text-sm">›</span>
+      </button>
+
+      <button type="button" onclick="openWaLink('Halo Baduy Forest Honey, saya butuh bantuan mengenai akun atau pesanan.')" class="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-stone-50 transition">
+        <div class="min-w-0">
+          <div class="text-xs font-semibold text-stone-900">${isId ? 'Pusat Bantuan (WhatsApp)' : 'Help Center'}</div>
+          <div class="text-[11px] text-stone-500 mt-0.5">${isId ? 'Tanya ongkir, produk, atau pesanan korporat' : 'Ask about shipping quotes, products, or bulk gifting'}</div>
+        </div>
+        <span class="text-stone-400 text-sm">›</span>
+      </button>
+
+      <button type="button" onclick="openTermsModal()" class="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-stone-50 transition">
+        <div class="text-xs font-semibold text-stone-900">${isId ? 'Syarat, Ketentuan & Privasi' : 'Terms & Privacy'}</div>
+        <span class="text-stone-400 text-sm">›</span>
+      </button>
+    </div>
+  `;
+
+  if (!state.profile.emailVerified) {
+    setTimeout(mountGoogleSignInButton, 50);
+  }
+}
+
+// ---------------- SETTINGS SUB-VIEW (Cloud Sync, Restore, Reminders & Sign Out) ----------------
+function renderSettings() {
+  const wrap = document.getElementById('settings-content');
+  if (!wrap) return;
+  const isId = state.lang === 'id';
+  const notifPerm = ('Notification' in window) ? Notification.permission : 'unsupported';
+  const syncLabel = state.sync.lastSyncedAt
+    ? `${isId ? 'Terakhir sinkron:' : 'Last synced:'} ${esc(state.sync.lastSyncedAt)}`
+    : (isId ? 'Belum pernah disinkronkan' : 'Not synced on this device yet');
+
+  wrap.innerHTML = `
+    <div class="flex items-center gap-2 pt-1">
+      <button type="button" onclick="switchTab('account')" aria-label="Back to Account"
+        class="w-9 h-9 rounded-full border border-stone-200 bg-white flex items-center justify-center text-sm font-bold">←</button>
+      <h1 class="font-serif text-3xl font-semibold text-stone-900">${isId ? 'Pengaturan' : 'Settings'}</h1>
+    </div>
+
+    <!-- Cloud Sync (moved out of Account!) -->
+    <div class="rounded-2xl border border-stone-200 bg-white p-4 space-y-3 shadow-xs">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <div class="text-xs font-bold text-stone-900">☁️ ${isId ? 'Status Cloud Sync' : 'Cloud Sync Status'}</div>
+          <div class="text-[11px] text-stone-500 mt-0.5">${syncLabel}</div>
+        </div>
+        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${state.sync.status === 'ok' ? 'bg-emerald-50 text-forest' : (state.sync.status === 'error' ? 'bg-red-50 text-red-700' : 'bg-stone-100 text-stone-500')}">
+          ${state.sync.status === 'ok' ? 'Synced' : (state.sync.status === 'error' ? 'Error' : 'Idle')}
+        </span>
       </div>
       <div class="grid grid-cols-2 gap-2">
-        <div><label class="block text-[10px] font-bold uppercase text-stone-500 mb-1">${t('freeChoiceLabel')}</label><select onchange="state.recycle.reward=this.value" class="w-full rounded-xl border border-stone-200 bg-stone-50 px-2.5 py-2 text-xs"><option ${state.recycle.reward==='Red Honey 140g'?'selected':''}>Red Honey 140g</option><option ${state.recycle.reward==='Black Honey 140g'?'selected':''}>Black Honey 140g</option></select></div>
-        <div><label class="block text-[10px] font-bold uppercase text-stone-500 mb-1">${t('photoProofLabel')}</label><label class="w-full py-2 px-3 rounded-xl border border-dashed border-forest bg-emerald-50 text-forest text-xs font-semibold flex items-center justify-center cursor-pointer">📷 ${state.recycle.files.length?`${state.recycle.files.length} Photo(s)`:t('uploadPhoto')}<input type="file" accept="image/*" multiple onchange="handleRecyclePhotos(this)" class="hidden" /></label></div>
+        <button type="button" onclick="syncFromCloud(false)"
+          class="py-2 rounded-full bg-forest text-white text-xs font-semibold">↻ ${isId ? 'Sinkron Sekarang' : 'Sync Now'}</button>
+        <button type="button" onclick="openRestoreAccountModal()"
+          class="py-2 rounded-full border border-stone-200 bg-stone-50 text-stone-800 text-xs font-semibold">${isId ? 'Pulihkan Akun' : 'Restore Account'}</button>
       </div>
-      ${state.recycle.photos.length ? `<div class="flex gap-2 overflow-x-auto py-1">${state.recycle.photos.map(src => `<img src="${src}" class="w-14 h-14 rounded-xl object-cover border border-stone-200 shrink-0" />`).join('')}</div>` : ''}
-      <button onclick="claimRecycleReward()" class="w-full py-3 rounded-xl ${pts>=100?'bg-forest text-white shadow-sm':'bg-stone-200 text-stone-500'} text-xs font-semibold transition">${pts>=100?`${t('claimBtnReady')} ${state.recycle.reward} via WhatsApp →`:`${100-pts} ${t('claimBtnWait')}`}</button>
-      <p class="text-[10px] text-stone-400 leading-relaxed">${t('ecoFootnote')}</p>
-    </div>`;
+    </div>
 
-  const tiersHtml = CLUB_TIERS.map(ct => {
-    const unlocked = promo?.tierId === ct.id || loyalty.totalSpend >= ct.minSpend;
-    const descText = state.lang === 'id' ? ct.descId : ct.desc;
-    return `<div class="bg-white rounded-2xl p-4 relative ${unlocked?'border-2 border-forest shadow-sm':'border border-stone-200'}">${ct.popular?'<span class="absolute -top-2.5 right-4 px-2.5 py-0.5 rounded-full bg-forest text-white text-[10px] font-bold">POPULAR</span>':''}<div class="flex items-start justify-between"><div><span class="text-[11px] font-semibold text-stone-400">${ct.tier}</span><h3 class="font-serif text-xl font-semibold">${ct.name}</h3></div><span class="text-lg font-bold text-forest">${ct.discount}% OFF</span></div><p class="text-xs text-stone-500 mt-1">${descText}</p><div class="mt-3 pt-2 border-t border-stone-100 text-[11px] font-semibold ${unlocked?'text-forest':'text-stone-400'}">${unlocked?`✓ ${t('unlockedWith')} ${promo?.code || ct.name}`:`🔒 ${t('lockedHint')}`}</div></div>`;
-  }).join('');
+    <!-- Creative Honey Reminders & OS Push -->
+    <div class="rounded-2xl border border-stone-200 bg-white p-4 space-y-3 shadow-xs">
+      <div class="flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <div class="text-xs font-bold text-stone-900">🔔 ${isId ? 'Pengingat Madu Kreatif' : 'Creative Honey Reminders'}</div>
+          <div class="text-[11px] text-stone-500 mt-0.5">${isId ? 'Pop-up lucu untuk keranjang tertinggal & isi ulang toples' : 'Fun nudges for forgotten bags & empty jar refills (max 1×/12h)'}</div>
+        </div>
+        <button type="button" onclick="toggleReminders()"
+          class="w-11 h-6 rounded-full p-0.5 transition shrink-0 ${state.settings.remindersEnabled ? 'bg-forest' : 'bg-stone-300'}">
+          <span class="block w-5 h-5 rounded-full bg-white shadow transition-transform ${state.settings.remindersEnabled ? 'translate-x-5' : 'translate-x-0'}"></span>
+        </button>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" onclick="enableBrowserNotifications()"
+          class="py-2 rounded-full border border-stone-200 bg-stone-50 text-[11px] font-semibold text-stone-800">
+          ${notifPerm === 'granted' ? '✓ Alerts Enabled' : (isId ? 'Aktifkan Notif HP' : 'Enable Alert Permission')}
+        </button>
+        <button type="button" onclick="showCreativeNudge(null, true)"
+          class="py-2 rounded-full border border-forest/30 bg-emerald-50 text-[11px] font-semibold text-forest">
+          ${isId ? 'Tes Pop-up Lucu' : 'Preview Pop-up'}
+        </button>
+      </div>
+      <p class="text-[10px] text-stone-400 leading-snug">
+        ${isId ? 'Tips iPhone: gunakan Share → Tambah ke Layar Utama untuk menerima notifikasi web.' : 'Tip: On iPhone/iPad, tap Share → Add to Home Screen to unlock browser notifications.'}
+      </p>
+    </div>
 
-  el.innerHTML = `${memberSection}${promoSection}${tierUpgradeSection}${recycleSection}${tiersHtml}`;
+    <!-- Sign Out -->
+    <div class="rounded-2xl border border-stone-200 bg-white p-4 shadow-xs">
+      <button type="button" onclick="confirmSignOut()"
+        class="w-full py-2.5 rounded-full bg-red-50 text-red-700 text-xs font-bold">
+        ${isId ? 'Keluar dari Perangkat Ini' : 'Sign Out on This Device'}
+      </button>
+      <p class="text-[10px] text-stone-400 text-center mt-2">
+        Baduy Forest Honey App v${CONFIG.APP_VERSION}
+      </p>
+    </div>
+  `;
+}
+
+function toggleReminders() {
+  state.settings.remindersEnabled = !state.settings.remindersEnabled;
+  saveState();
+  renderSettings();
+  showToast(state.settings.remindersEnabled ? 'Reminders ON 🍯' : 'Reminders paused');
+}
+
+function confirmSignOut() {
+  openDetailModal(`
+    <div class="space-y-3 text-center py-2">
+      <div class="text-3xl">👋</div>
+      <h3 class="font-serif text-xl font-semibold text-stone-900">${state.lang === 'id' ? 'Keluar dari akun?' : 'Sign out on this device?'}</h3>
+      <p class="text-xs text-stone-500">${state.lang === 'id' ? 'Riwayat pesanan & kartu tetap aman di cloud. Kamu bisa memulihkannya kapan saja di Pengaturan.' : 'Your orders & membership stay safely in Google Sheets. You can restore anytime using your email, WhatsApp, or Card No.'}</p>
+      <div class="grid grid-cols-2 gap-2 pt-2">
+        <button type="button" onclick="closeDetailModal()" class="py-2.5 rounded-full border border-stone-200 text-xs font-semibold">Cancel</button>
+        <button type="button" onclick="doSignOut()" class="py-2.5 rounded-full bg-red-700 text-white text-xs font-bold">Sign Out</button>
+      </div>
+    </div>
+  `);
+}
+
+function doSignOut() {
+  const keepLang = state.lang;
+  const keepTheme = state.theme;
+  localStorage.removeItem(CONFIG.STORAGE_KEY);
+  state = defaultState();
+  state.lang = keepLang;
+  state.theme = keepTheme;
+  saveState();
+  closeDetailModal();
+  showToast('Signed out');
+  switchTab('shop');
+}
+
+// ---------------- OPTION D: EMAIL OTP, WA HANDSHAKE, GOOGLE SIGN-IN & RESTORE ----------------
+function mountGoogleSignInButton() {
+  const slot = document.getElementById('bf-google-signin-slot');
+  if (!slot || !CONFIG.GOOGLE_CLIENT_ID) return;
+
+  const renderBtn = () => {
+    if (!window.google?.accounts?.id) return;
+    window.google.accounts.id.initialize({
+      client_id: CONFIG.GOOGLE_CLIENT_ID,
+      callback: handleGoogleCredential
+    });
+    slot.innerHTML = '';
+    window.google.accounts.id.renderButton(slot, {
+      theme: state.theme === 'dark' ? 'filled_black' : 'outline',
+      size: 'medium', shape: 'pill', text: 'continue_with'
+    });
+  };
+
+  if (window.google?.accounts?.id) { renderBtn(); return; }
+  if (_gisLoaded) return;
+  _gisLoaded = true;
+  const s = document.createElement('script');
+  s.src = 'https://accounts.google.com/gsi/client';
+  s.async = true; s.defer = true;
+  s.onload = renderBtn;
+  s.onerror = () => { _gisLoaded = false; };
+  document.head.appendChild(s);
+}
+
+function decodeJwtPayload(token) {
+  try {
+    const base64Url = token.split('.')[1];
+    const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+    const json = decodeURIComponent(atob(base64).split('').map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join(''));
+    return JSON.parse(json);
+  } catch (_) {
+    return null;
+  }
+}
+
+async function handleGoogleCredential(resp) {
+  const payload = decodeJwtPayload(resp?.credential || '');
+  if (!payload || !payload.email) { showToast('Google Sign-In failed.', 'danger'); return; }
+
+  state.profile.email = String(payload.email).toLowerCase();
+  if (!state.profile.firstName && payload.given_name) state.profile.firstName = payload.given_name;
+  if (!state.profile.lastName && payload.family_name) state.profile.lastName = payload.family_name;
+  if (payload.picture) state.profile.avatar = payload.picture;
+  state.profile.emailVerified = Boolean(payload.email_verified);
+  if (!state.member.cardNo) {
+    state.member.cardNo = generateCardNo();
+    state.member.joinedDate = todayDateShort();
+  }
+  saveState();
+
+  try {
+    await apiPost({
+      action: 'upsertMember',
+      profile: { ...state.profile, googleVerified: Boolean(payload.email_verified) },
+      member: state.member
+    });
+  } catch (_) {}
+  await syncFromCloud(true);
+  showToast('✓ Google verified!');
+  rerenderCurrentView();
+}
+
+function openEmailOtpModal() {
+  const isId = state.lang === 'id';
+  openDetailModal(`
+    <div class="space-y-3.5">
+      <div class="flex items-center justify-between">
+        <h2 class="font-serif text-2xl font-semibold text-stone-900">${isId ? 'Verifikasi Email (OTP)' : 'Verify Email (OTP)'}</h2>
+        <button type="button" onclick="closeDetailModal()" class="w-8 h-8 rounded-full bg-stone-100 text-stone-700 text-xs font-bold">✕</button>
+      </div>
+      <p class="text-xs text-stone-600">${isId ? 'Kami kirim 6 digit kode OTP ke email kamu untuk centang biru & membuka diskon member 10%.' : 'We send a 6-digit OTP to your inbox to activate your blue tick & unlock your 10% welcome promo.'}</p>
+
+      <div class="space-y-2">
+        <input id="otp-email-input" type="email" value="${esc(state.profile.email || '')}" placeholder="you@gmail.com"
+          class="w-full rounded-xl border border-stone-200 bg-white px-3 py-2.5 text-xs" />
+        <button id="otp-send-btn" type="button" onclick="sendEmailOtpAction()"
+          class="w-full py-2.5 rounded-full bg-forest text-white text-xs font-semibold">${isId ? 'Kirim Kode 6 Digit' : 'Send 6-Digit Code'}</button>
+      </div>
+
+      <div id="otp-verify-section" class="space-y-2 pt-2 border-t border-stone-100">
+        <input id="otp-code-input" type="text" inputmode="numeric" maxlength="6" placeholder="${isId ? 'Masukkan 6 digit kode' : 'Enter 6-digit OTP'}"
+          class="w-full rounded-xl border border-stone-200 bg-white px-3 py-2.5 text-center font-mono text-sm tracking-widest" />
+        <button id="otp-verify-btn" type="button" onclick="verifyEmailOtpAction()"
+          class="w-full py-2.5 rounded-full border border-forest text-forest text-xs font-bold">${isId ? 'Konfirmasi Kode' : 'Verify Code'}</button>
+      </div>
+    </div>
+  `);
+}
+
+async function sendEmailOtpAction() {
+  const email = (document.getElementById('otp-email-input')?.value || '').trim().toLowerCase();
+  if (!email || !email.includes('@')) { showToast('Enter a valid email.', 'danger'); return; }
+  const btn = document.getElementById('otp-send-btn');
+  if (btn) { btn.disabled = true; btn.textContent = 'Sending...'; }
+  try {
+    const res = await apiPost({ action: 'sendEmailOtp', email });
+    if (!res || !res.ok) throw new Error(res?.error || 'Could not send OTP.');
+    state.profile.email = email;
+    saveState();
+    showToast(`✓ Code sent to ${email} (check spam too!)`);
+  } catch (err) {
+    showToast(err.message, 'danger');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = state.lang === 'id' ? 'Kirim Ulang Kode' : 'Resend Code'; }
+  }
+}
+
+async function verifyEmailOtpAction() {
+  const email = (document.getElementById('otp-email-input')?.value || state.profile.email || '').trim().toLowerCase();
+  const code = (document.getElementById('otp-code-input')?.value || '').replace(/\D/g, '');
+  if (code.length !== 6) { showToast('Enter the 6-digit code.', 'danger'); return; }
+  const btn = document.getElementById('otp-verify-btn');
+  if (btn) { btn.disabled = true; btn.textContent = 'Checking...'; }
+  try {
+    const res = await apiPost({
+      action: 'verifyEmailOtp', email, code,
+      phone: normalizePhone(state.profile.phone), cardNo: state.member.cardNo
+    });
+    if (!res || !res.ok) throw new Error(res?.error || 'Invalid OTP.');
+    state.profile.email = email;
+    state.profile.emailVerified = true;
+    saveState();
+    closeDetailModal();
+    showToast('✓ Email verified!');
+    rerenderCurrentView();
+  } catch (err) {
+    showToast(err.message, 'danger');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = state.lang === 'id' ? 'Konfirmasi Kode' : 'Verify Code'; }
+  }
+}
+
+function openWaVerifyModal() {
+  const isId = state.lang === 'id';
+  const codeBox = state.profile.waVerifyCode
+    ? `<div class="rounded-2xl bg-emerald-50 border border-forest/20 p-3 text-center space-y-2">
+        <div class="text-[10px] font-bold uppercase text-forest">${isId ? 'Kode Handshake Kamu' : 'Your Handshake Code'}</div>
+        <div class="font-mono text-lg font-bold text-stone-900">${esc(state.profile.waVerifyCode)}</div>
+        <button type="button" onclick="openWaLink('${esc(state.profile.waVerifyCode)} - please verify my WhatsApp number for Baduy Forest Honey (${esc(state.member.cardNo || 'Member')})')"
+          class="w-full py-2 rounded-full bg-forest text-white text-xs font-bold">${isId ? 'Kirim Kode ke WhatsApp Kami →' : 'Send Code to Our WhatsApp →'}</button>
+        <button type="button" onclick="syncFromCloud(false).then(()=>{if(state.profile.phoneVerified) closeDetailModal();})"
+          class="w-full py-2 rounded-full border border-stone-200 bg-white text-[11px] font-semibold text-stone-700">${isId ? 'Sudah Kirim • Cek Status' : 'I Sent It • Check Status'}</button>
+      </div>`
+    : '';
+
+  openDetailModal(`
+    <div class="space-y-3.5">
+      <div class="flex items-center justify-between">
+        <h2 class="font-serif text-2xl font-semibold text-stone-900">${isId ? 'Verifikasi WhatsApp' : 'Verify WhatsApp'}</h2>
+        <button type="button" onclick="closeDetailModal()" class="w-8 h-8 rounded-full bg-stone-100 text-stone-700 text-xs font-bold">✕</button>
+      </div>
+      <p class="text-xs text-stone-600">${isId ? 'Gratis & aman! Buat kode unik lalu kirim satu chat ke WhatsApp resmi kami untuk konfirmasi kepemilikan nomor.' : 'Free & secure handshake! Generate a one-time code and send it straight from your WhatsApp number to confirm ownership.'}</p>
+      <div class="space-y-2">
+        <input id="wa-verify-phone" type="tel" value="${esc(state.profile.phone || '')}" placeholder="08123456789"
+          class="w-full rounded-xl border border-stone-200 bg-white px-3 py-2.5 text-xs" />
+        <button id="wa-code-btn" type="button" onclick="requestWaVerifyAction()"
+          class="w-full py-2.5 rounded-full bg-forest text-white text-xs font-semibold">${state.profile.waVerifyCode ? (isId ? 'Perbarui Kode' : 'Refresh Code') : (isId ? 'Buat Kode Verifikasi' : 'Get Verify Code')}</button>
+      </div>
+      ${codeBox}
+    </div>
+  `);
+}
+
+async function requestWaVerifyAction() {
+  const phone = normalizePhone(document.getElementById('wa-verify-phone')?.value || '');
+  if (!phone || phone.length < 9) { showToast('Enter a valid WhatsApp number.', 'danger'); return; }
+  const btn = document.getElementById('wa-code-btn');
+  if (btn) { btn.disabled = true; btn.textContent = '...'; }
+  try {
+    const res = await apiPost({
+      action: 'requestWaVerify',
+      email: state.profile.email, phone, cardNo: state.member.cardNo,
+      firstName: state.profile.firstName, lastName: state.profile.lastName
+    });
+    if (!res || !res.ok) throw new Error(res?.error || 'Could not create code.');
+    if (phone !== normalizePhone(state.profile.phone)) state.profile.phoneVerified = false;
+    state.profile.phone = res.phone || phone;
+    state.profile.waVerifyCode = res.waVerifyCode;
+    saveState();
+    openWaVerifyModal();
+  } catch (err) {
+    showToast(err.message, 'danger');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
 }
 
 function openEditProfileModal() {
   const p = state.profile;
-  openInfoModal('Edit Customer Profile', `
-    <div class="flex items-center gap-3 pb-1">
-      <div class="w-14 h-14 rounded-full bg-forest text-white font-serif text-xl font-bold flex items-center justify-center overflow-hidden border border-stone-200 shrink-0">${p.avatar?`<img id="edit-avatar-preview" src="${esc(p.avatar)}" class="w-full h-full object-cover" />`:`<span>${esc(getFullName()[0].toUpperCase())}</span>`}</div>
-      <label class="px-3.5 py-2 rounded-xl border border-stone-200 bg-stone-50 text-xs font-semibold text-stone-800 cursor-pointer">Change Profile Photo<input type="file" accept="image/*" onchange="handleAvatarUpload(this)" class="hidden" /></label>
+  const isId = state.lang === 'id';
+  openDetailModal(`
+    <div class="space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="font-serif text-2xl font-semibold text-stone-900">${isId ? 'Ubah Profil' : 'Edit Profile'}</h2>
+        <button type="button" onclick="closeDetailModal()" class="w-8 h-8 rounded-full bg-stone-100 text-stone-700 text-xs font-bold">✕</button>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <input id="ep-first" type="text" value="${esc(p.firstName)}" placeholder="${isId ? 'Nama depan' : 'First name'}"
+          class="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs" />
+        <input id="ep-last" type="text" value="${esc(p.lastName)}" placeholder="${isId ? 'Nama belakang' : 'Last name'}"
+          class="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs" />
+      </div>
+      <input id="ep-email" type="email" value="${esc(p.email)}" placeholder="Gmail / Email"
+        class="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs" />
+      <input id="ep-phone" type="tel" value="${esc(p.phone)}" placeholder="WhatsApp (+62...)"
+        class="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs" />
+      <textarea id="ep-address" rows="3" placeholder="${isId ? 'Alamat lengkap pengiriman' : 'Default delivery address'}"
+        class="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs">${esc(p.address)}</textarea>
+      <button type="button" onclick="saveProfileEdits()" class="w-full py-2.5 rounded-full bg-forest text-white text-xs font-bold">${isId ? 'Simpan Perubahan' : 'Save Profile'}</button>
     </div>
-    <div class="grid grid-cols-2 gap-2">
-      <div><label class="block text-[10px] font-bold uppercase text-stone-500 mb-1">First Name *</label><input id="prof-fname" type="text" value="${esc(p.firstName)}" class="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs" /></div>
-      <div><label class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Last Name</label><input id="prof-lname" type="text" value="${esc(p.lastName)}" class="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs" /></div>
-    </div>
-    <div><label class="block text-[10px] font-bold uppercase text-stone-500 mb-1">WhatsApp Contact Number *</label><input id="prof-phone" type="tel" value="${esc(p.phone)}" placeholder="+62 812 3456 7890" class="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs" /></div>
-    <div><label class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Default Delivery Address</label><textarea id="prof-addr" rows="2" class="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs resize-none">${esc(p.address)}</textarea></div>
-    <button onclick="saveProfileEdits()" class="w-full py-3 rounded-xl bg-forest text-white text-xs font-semibold">Save Profile & Sync Across Devices</button>`);
+  `);
 }
 
-function saveProfileEdits() {
-  const fn = (document.getElementById('prof-fname')?.value||'').trim();
-  if (!fn) return showToast('Please enter your first name');
+async function saveProfileEdits() {
+  const fn = (document.getElementById('ep-first')?.value || '').trim();
+  const ln = (document.getElementById('ep-last')?.value || '').trim();
+  const em = (document.getElementById('ep-email')?.value || '').trim().toLowerCase();
+  const ph = normalizePhone(document.getElementById('ep-phone')?.value || '');
+  const ad = (document.getElementById('ep-address')?.value || '').trim();
+
+  if (em && em !== (state.profile.email || '').toLowerCase()) state.profile.emailVerified = false;
+  if (ph && ph !== normalizePhone(state.profile.phone || '')) state.profile.phoneVerified = false;
+
   state.profile.firstName = fn;
-  state.profile.lastName = (document.getElementById('prof-lname')?.value||'').trim();
-  state.profile.phone = (document.getElementById('prof-phone')?.value||'').trim();
-  state.profile.address = (document.getElementById('prof-addr')?.value||'').trim();
-  saveState(); closeDetailModal(); renderAccount();
-  syncProfileToCloud();
-  showToast('Profile & Membership Card saved & synced!');
+  state.profile.lastName = ln;
+  if (em) state.profile.email = em;
+  if (ph) state.profile.phone = ph;
+  state.profile.address = ad;
+  saveState();
+  closeDetailModal();
+  rerenderCurrentView();
+  showToast(state.lang === 'id' ? 'Profil disimpan!' : 'Profile saved!');
+
+  try { await apiPost({ action: 'upsertMember', profile: state.profile, member: state.member }); } catch (_) {}
 }
 
 function openRestoreAccountModal() {
-  openInfoModal('Restore Account on This Device', `
-    <p>Already joined Apiary Club or placed an order on another phone or laptop? Enter your <strong>WhatsApp Number</strong>, <strong>Email</strong>, or <strong>Membership Card No. (BFH-...)</strong> to restore your profile, card, and orders from Google Sheets.</p>
-    <div><label class="block text-[10px] font-bold uppercase text-stone-500 mb-1">WhatsApp, Email, or Card Number *</label><input id="restore-lookup-input" type="text" placeholder="e.g. +628123456789 or BFH-4742-2057" class="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2.5 text-xs" /></div>
-    <button onclick="runManualRestore()" class="w-full py-3 rounded-xl bg-forest text-white text-xs font-semibold">Restore My Card & Orders →</button>`);
+  const isId = state.lang === 'id';
+  openDetailModal(`
+    <div class="space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="font-serif text-2xl font-semibold text-stone-900">${isId ? 'Pulihkan Akun' : 'Restore Account'}</h2>
+        <button type="button" onclick="closeDetailModal()" class="w-8 h-8 rounded-full bg-stone-100 text-stone-700 text-xs font-bold">✕</button>
+      </div>
+      <p class="text-xs text-stone-600">${isId ? 'Masukkan Email, No. WhatsApp, atau Nomor Kartu untuk menarik riwayat pesanan & kartu membermu.' : 'Enter your Email, WhatsApp number, or Membership Card No. to pull your orders, promos & card.'}</p>
+      <input id="restore-email" type="email" value="${esc(state.profile.email || '')}" placeholder="Email (optional)"
+        class="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs" />
+      <input id="restore-phone" type="tel" value="${esc(state.profile.phone || '')}" placeholder="WhatsApp No. (optional)"
+        class="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs" />
+      <input id="restore-card" type="text" value="${esc(state.member.cardNo || '')}" placeholder="Card No. e.g. BFH-1234-5678 (optional)"
+        class="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs uppercase" />
+      <button type="button" onclick="runRestoreAccount()" class="w-full py-2.5 rounded-full bg-forest text-white text-xs font-bold">${isId ? 'Tarik Data Sekarang' : 'Pull My Data'}</button>
+    </div>
+  `);
+    }
+
+async function runRestoreAccount() {
+  const email = (document.getElementById('restore-email')?.value || '').trim().toLowerCase();
+  const phone = normalizePhone(document.getElementById('restore-phone')?.value || '');
+  const cardNo = (document.getElementById('restore-card')?.value || '').trim().toUpperCase();
+  if (!email && !phone && !cardNo) { showToast('Enter at least one identifier.', 'danger'); return; }
+  if (email) state.profile.email = email;
+  if (phone) state.profile.phone = phone;
+  if (cardNo) state.member.cardNo = cardNo;
+  saveState();
+  const res = await syncFromCloud(false);
+  if (res && res.ok) closeDetailModal();
 }
 
-function runManualRestore() {
-  const val = (document.getElementById('restore-lookup-input')?.value || '').trim();
-  if (!val) return showToast('Enter your WhatsApp number, email, or card number');
-  closeDetailModal();
-  syncFromCloud({ manual: true, lookupKey: val });
+function openTermsModal() {
+  openDetailModal(`
+    <div class="space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="font-serif text-2xl font-semibold text-stone-900">Terms &amp; Privacy</h2>
+        <button type="button" onclick="closeDetailModal()" class="w-8 h-8 rounded-full bg-stone-100 text-stone-700 text-xs font-bold">✕</button>
+      </div>
+      <div class="text-xs text-stone-600 space-y-2 leading-relaxed">
+        <p><strong>Shipping Quotes:</strong> Courier costs vary by distance from Bandung and package weight. Exact fees are confirmed via WhatsApp before transfer.</p>
+        <p><strong>Cancellations:</strong> Orders may be canceled directly inside Activity while in Placed, Payment Confirmed, or Preparing status.</p>
+        <p><strong>Promos &amp; Recycling:</strong> Personal promo codes are single-use and locked to your member account. Recycling rewards require rinsed clean containers with photo proof approved by Baduy Forest Honey.</p>
+        <p><strong>Privacy:</strong> Your name, contact info, and saved address are used strictly to fulfill orders, verify membership, and sync your Activity history.</p>
+      </div>
+    </div>
+  `);
 }
 
-function openSellerOtwModal() {
-  const defaultOrder = state.orders[0]?.id || 'BF-';
-  openInfoModal('Seller OTW Dispatch Generator', `
-    <p>Enter the customer's <strong>Order ID</strong> and <strong>Nomor Resi / GoSend Link</strong> to update Google Sheets and send a 1-tap OTW update on WhatsApp.</p>
-    <div><label class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Order ID *</label><input id="otw-order-id" type="text" value="${esc(defaultOrder)}" class="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs uppercase font-mono" /></div>
-    <div><label class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Nomor Resi or Live GoSend URL</label><input id="otw-resi" type="text" placeholder="e.g. JP1234567890" class="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs" /></div>
-    <button onclick="sendOtwDispatch()" class="w-full py-3 rounded-xl bg-forest text-white text-xs font-semibold">Update Sheet & Send OTW on WhatsApp →</button>`);
-                                                                                                                                                                                                                                                                                                       }
-                                                                                                                                                                                                                                                                                                       
+// ---------------- GOJEK-STYLE ACTIVITY SUB-VIEW + LIVE OTW TIMELINE ----------------
+function renderActivity() {
+  const wrap = document.getElementById('activity-content');
+  if (!wrap) return;
+  const isId = state.lang === 'id';
 
-function sendOtwDispatch() {
-  const oid = (document.getElementById('otw-order-id')?.value||'').trim().toUpperCase();
-  const resi = (document.getElementById('otw-resi')?.value||'').trim();
-  if (!oid || oid === 'BF-') return showToast('Please enter a valid Order ID');
-  const localOrder = state.orders.find(o => o.id === oid);
-  if (localOrder) { localOrder.status = 'otw'; if (resi) localOrder.resi = resi; saveState(); renderAccount(); }
-  pushToCloud({ action: 'updateOrderStatus', orderId: oid, status: 'otw', resi });
-  const trackUrl = `${window.location.origin}${window.location.pathname}?order=${encodeURIComponent(oid)}&status=otw${resi?`&resi=${encodeURIComponent(resi)}`:''}`;
-  const msg = [`Hello! Your *Baduy Forest Honey* order (*${oid}*) is now *OTW (On The Way)* 🚚🍯`,'',resi?`*Tracking / Resi:* ${resi}`:null,`*Tap to update your app status:* ${trackUrl}`,'','Thank you for supporting wild Baduy forest harvesters!'].filter(Boolean).join('\n');
-  closeDetailModal();
-  window.location.href = `https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`;
-}
+  // Auto-refresh statuses quietly when entering Activity (max once every 30s)
+  if ((Date.now() - _lastActivitySyncMs) > 30000 && (state.profile.email || state.profile.phone || state.member.cardNo)) {
+    _lastActivitySyncMs = Date.now();
+    syncFromCloud(true);
+  }
 
-function handleUrlTracking() {
-  const params = new URLSearchParams(window.location.search);
-  const oid = (params.get('order')||'').trim().toUpperCase(), st = (params.get('status')||'').trim().toLowerCase(), resi = (params.get('resi')||'').trim();
-  if (!oid || !st) return;
-  const target = state.orders.find(o => o.id === oid);
-  if (target) { target.status = st; if (resi) target.resi = resi; saveState(); }
-  window.history.replaceState({}, '', window.location.pathname);
-  setTimeout(() => { switchTab('account'); showToast(target ? `Order ${oid} updated to OTW!` : `Tracking info loaded for ${oid}`); }, 200);
-}
+  const tabs = [
+    { key: 'history',   label: isId ? 'Riwayat' : 'History' },
+    { key: 'ongoing',   label: isId ? 'Proses' : 'Ongoing' },
+    { key: 'scheduled', label: isId ? 'Terjadwal' : 'Scheduled' },
+    { key: 'draft',     label: 'Draft' }
+  ];
 
-function askOrderStatusWa(idx) {
-  const o = state.orders[idx];
-  if (!o) return;
-  openOfficialWhatsApp(`Hello Baduy Forest Honey! Could you share the OTW / Resi status for my order ${o.id}?`);
-}
+  const chips = [
+    { key: 'all',       label: isId ? 'Semua' : 'All' },
+    { key: 'orders',    label: isId ? 'Madu' : 'Orders' },
+    { key: 'hampers',   label: 'Hampers' },
+    { key: 'recycling', label: isId ? 'Daur Ulang' : 'Recycling' }
+  ];
 
-function openOrderResiLink(idx) {
-  const o = state.orders[idx];
-  if (o?.resi && o.resi.startsWith('http')) window.open(o.resi, '_blank', 'noopener');
-}
+  const totalDeliveredSpend = state.orders
+    .filter((o) => normalizeStatus(o.status) === 'delivered')
+    .reduce((sum, o) => sum + (Number(o.total) || 0), 0);
+  const totalSaved = state.orders
+    .filter((o) => normalizeStatus(o.status) !== 'canceled')
+    .reduce((sum, o) => sum + (Number(o.discountAmount) || 0), 0);
 
-function renderAccount() {
-  const el = document.getElementById('account-content'); if (!el) return;
-  const promo = getActivePromo(), p = state.profile, fullName = getFullName();
-  const loyalty = getLoyaltyStats();
-  const cloudReady = isCloudEnabled();
-  const syncStatusBadge = !cloudReady
-    ? `<span class="px-2 py-0.5 rounded-full bg-stone-100 text-stone-500 text-[10px] font-semibold">Local Mode</span>`
-    : state.syncing
-      ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">↻ Syncing...</span>`
-      : `<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-forest border border-forest/20 text-[10px] font-semibold">☁ Cloud Synced${state.lastSyncedAt ? ` • ${esc(state.lastSyncedAt)}` : ''}</span>`;
-
-  const profileHeader = `
-    <div class="bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-sm">
-      <div class="p-4 flex items-start gap-3.5">
-        <div onclick="openEditProfileModal()" class="w-14 h-14 rounded-full bg-forest text-white font-serif text-xl font-bold flex items-center justify-center overflow-hidden border border-stone-200 shrink-0 cursor-pointer">${p.avatar?`<img src="${esc(p.avatar)}" class="w-full h-full object-cover" />`:esc(fullName[0].toUpperCase())}</div>
-        <div class="flex-1 min-w-0">
-          <h3 class="font-serif text-lg font-semibold text-stone-900 leading-snug break-words">${esc(fullName)}</h3>
-          ${p.email?`<p class="text-xs text-stone-500 truncate mt-0.5">${esc(p.email)}</p>`:''}
-          ${p.phone?`<p class="text-xs text-stone-600 font-medium mt-0.5">📱 ${esc(p.phone)}</p>`:`<p class="text-[11px] text-amber-700 mt-0.5">${t('addWaPrompt')}</p>`}
-          <div class="flex flex-wrap items-center gap-1.5 mt-2">
-            ${p.googleVerified?`<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-forest text-[10px] font-bold">✓ Google Verified</span>`:''}
-            ${state.member?`<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-bold">Card: ${esc(state.member.cardNo)}</span>`:''}
-            ${syncStatusBadge}
+  // Build visible list based on tab + filter chips
+  let bodyHtml = '';
+  if (state.activityTab === 'draft') {
+    if (!state.bag.length) {
+      bodyHtml = emptyActivityHtml('🛒', isId ? 'Belum ada draft' : 'No draft items', isId ? 'Tambahkan madu atau hampers ke keranjang untuk menyimpannya di sini.' : 'Items added to your bag appear here until checkout.');
+    } else {
+      const { itemsTotal } = getBagTotals();
+      bodyHtml = `
+        <div class="rounded-2xl border border-stone-200 bg-white p-3.5 shadow-xs space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-semibold text-stone-500">${isId ? 'Draft Keranjang Aktif' : 'Active Bag Draft'}</span>
+            <span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 text-[10px] font-bold">${state.bag.reduce((s, i) => s + i.qty, 0)} items</span>
+          </div>
+          <div class="space-y-1.5">
+            ${state.bag.map((it) => `
+              <div class="flex items-center gap-2.5 text-xs">
+                <img src="${it.img}" onerror="safeImgFallback(this)" class="w-10 h-10 rounded-lg object-cover border border-stone-200 shrink-0" />
+                <div class="min-w-0 flex-1 truncate font-medium">${it.qty}× ${esc(it.name)}</div>
+                <div class="font-semibold text-stone-800 shrink-0">${formatRp(it.price * it.qty)}</div>
+              </div>
+            `).join('')}
+          </div>
+          <div class="pt-2 border-t border-stone-100 flex items-center justify-between">
+            <strong class="text-sm">${formatRp(itemsTotal)}</strong>
+            <div class="flex gap-2">
+              <button type="button" onclick="switchTab('shop')" class="px-3 py-1.5 rounded-full border border-stone-200 text-[11px] font-semibold">${isId ? '＋ Tambah' : '＋ Add More'}</button>
+              <button type="button" onclick="openBagModal()" class="px-3.5 py-1.5 rounded-full bg-forest text-white text-[11px] font-bold">Checkout →</button>
+            </div>
           </div>
         </div>
-        <button onclick="openEditProfileModal()" class="px-3 py-1.5 rounded-full border border-stone-200 bg-stone-50 text-[11px] font-semibold text-stone-800 shrink-0">${t('editBtn')}</button>
-      </div>
-      ${!p.googleVerified ? `<div class="px-4 pb-3 pt-1 border-t border-stone-100 space-y-2"><div class="text-[10px] font-bold uppercase tracking-wider text-stone-400 text-center">${t('linkGoogleTitle')}</div><div id="google-btn-wrap" class="flex justify-center"><button onclick="if(window.google?.accounts?.id){renderGoogleButton();}else{showToast('Loading Google Sign-In...');}" class="w-full py-2 px-4 rounded-full border border-stone-300 bg-white flex items-center justify-center gap-2 text-xs font-semibold text-stone-800"><span class="font-bold text-blue-600">G</span> ${t('continueGoogle')}</button></div><button onclick="openRestoreAccountModal()" class="w-full text-center text-xs font-semibold text-forest pt-0.5">${t('restoreLink')}</button></div>` : `<div class="px-4 py-2 bg-stone-50 border-t border-stone-100 flex items-center justify-between text-[11px]"><button onclick="syncFromCloud({manual:true})" class="font-semibold text-forest">${t('syncNow')}</button><button onclick="signOutGoogle()" class="font-semibold text-stone-600">${t('signOut')}</button></div>`}
-      <div onclick="switchTab('club')" class="bg-amber-100 border-t border-amber-200 px-4 py-2.5 flex items-center justify-between cursor-pointer">
-        <span class="text-xs font-semibold text-amber-950">★ ${state.member?`${t('viewCardBanner')} (${state.member.cardNo})`:t('joinBanner')}</span><span class="text-xs font-bold text-amber-900">→</span>
-      </div>
-    </div>`;
-  const menuCard = `
-    <div class="bg-white rounded-2xl border border-stone-200 divide-y divide-stone-100 shadow-sm overflow-hidden">
-      <button onclick="openEditProfileModal()" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-stone-50"><div><div class="text-xs font-semibold text-stone-900">${t('menuPersonal')}</div><div class="text-[11px] text-stone-400 line-clamp-1">${p.address?esc(p.address):t('menuPersonalSub')}</div></div><span class="text-stone-400 text-sm">›</span></button>
-      <button onclick="openRestoreAccountModal()" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-stone-50"><div><div class="text-xs font-semibold text-stone-900">${t('menuSync')}</div><div class="text-[11px] text-stone-400">${t('menuSyncSub')}</div></div><span class="text-stone-400 text-sm">›</span></button>
-      <button onclick="switchTab('club')" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-stone-50"><div><div class="text-xs font-semibold text-stone-900">${t('menuClub')}</div><div class="text-[11px] text-stone-400">${promo?`Active: ${promo.code} (${promo.discount}% OFF)`:t('menuClubSubDefault')}</div></div><span class="text-stone-400 text-sm">›</span></button>
-      <button onclick="openPurityHalalModal()" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-stone-50"><div><div class="text-xs font-semibold text-stone-900">🔬 ${t('trustTitle')} • ☪</div><div class="text-[11px] text-stone-400">${t('trustSub')}</div></div><span class="text-stone-400 text-sm">›</span></button>
-      <button onclick="openInfoModal('${t('menuTerms')}','<p><strong>1. Authentic Harvest:</strong> All Baduy Forest Honey is raw, unheated, lab-tested, and 100% Halal wild-harvested from Banten, West Java.</p><p><strong>2. Orders & Payment:</strong> Orders are confirmed via official WhatsApp (0813-2161-5334) prior to dispatch.</p><p><strong>3. Recycling Rewards:</strong> 100 points from clean empty Baduy containers redeems 1× 140g Red or Black Honey.</p>')" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-stone-50"><div class="text-xs font-semibold text-stone-900">${t('menuTerms')}</div><span class="text-stone-400 text-sm">›</span></button>
-      <button onclick="openInfoModal('${t('menuPrivacy')}','<p><strong>Account Protection:</strong> Linking your Google account and +62 WhatsApp number keeps your membership and orders verified across devices.</p><p><strong>Safe Payments:</strong> We never ask for card numbers, PINs, or OTPs inside this app.</p>')" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-stone-50"><div class="text-xs font-semibold text-stone-900">${t('menuPrivacy')}</div><span class="text-stone-400 text-sm">›</span></button>
-      <button onclick="openOfficialWhatsApp('Hello Baduy Forest Honey! I need help with my account or order.')" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-stone-50"><div class="text-xs font-semibold text-stone-900">${t('menuHelp')}</div><span class="text-stone-400 text-sm">›</span></button>
-    </div>`;
+      `;
+    }
+  } else {
+    const showOrders = state.activityFilter !== 'recycling';
+    const showRecycle = (state.activityFilter === 'all' || state.activityFilter === 'recycling') && state.activityTab !== 'scheduled';
 
-  const activityStatsBar = `
-    <div class="grid grid-cols-3 gap-2">
-      <div class="bg-stone-50 rounded-xl p-2.5 text-center border border-stone-200">
-        <div class="text-[10px] font-bold uppercase text-stone-400">${t('statOrders')}</div>
-        <div class="text-sm font-bold text-stone-900 mt-0.5">${loyalty.totalOrders}</div>
-      </div>
-      <div class="bg-emerald-50 rounded-xl p-2.5 text-center border border-forest/20">
-        <div class="text-[10px] font-bold uppercase text-forest">${t('statSaved')}</div>
-        <div class="text-xs font-bold text-forest mt-0.5">${formatRp(loyalty.totalSaved)}</div>
-      </div>
-      <div class="bg-stone-50 rounded-xl p-2.5 text-center border border-stone-200">
-        <div class="text-[10px] font-bold uppercase text-stone-400">${t('statSpend')}</div>
-        <div class="text-xs font-bold text-stone-900 mt-0.5">${formatRp(loyalty.totalSpend)}</div>
-      </div>
-    </div>`;
+    let orders = showOrders ? state.orders.filter((o) => {
+      const sched = isOrderScheduled(o);
+      const ongoing = isOrderOngoing(o);
+      if (state.activityTab === 'ongoing' && !(ongoing && !sched)) return false;
+      if (state.activityTab === 'scheduled' && !sched) return false;
+      if (state.activityTab === 'history' && ongoing) return false;
 
-  const ordersHtml = state.orders.map((o, idx) => {
-    const isOtw = o.status === 'otw';
-    const savedAmt = parseDiscountAmount(o);
-    return `<div class="bg-stone-50 rounded-xl p-3 border border-stone-200 space-y-1.5">
-      <div class="flex items-center justify-between">
-        <div class="flex items-center gap-1.5 flex-wrap">
-          <span class="text-xs font-bold">${esc(o.id)}</span>
-          ${o.date ? `<span class="text-[10px] text-stone-400">• ${esc(o.date)}</span>` : ''}
-          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isOtw?'bg-emerald-100 text-forest':'bg-amber-100 text-amber-900'}">${isOtw?t('statusOtw'):t('statusPrep')}</span>
+      if (state.activityFilter === 'hampers' && !isHamperOrder(o)) return false;
+      if (state.activityFilter === 'orders' && isHamperOrder(o)) return false;
+      if (state.activityStatusFilter !== 'all' && normalizeStatus(o.status) !== state.activityStatusFilter) return false;
+      return true;
+    }) : [];
+
+    let recycles = showRecycle ? state.recycleClaims.filter((rc) => {
+      const approved = String(rc.approvalStatus || '').toLowerCase() === 'approved';
+      if (state.activityTab === 'ongoing') return !approved;
+      if (state.activityTab === 'history') return approved;
+      return false;
+    }) : [];
+
+    const orderCards = orders.map(renderActivityOrderCard).join('');
+    const recycleCards = recycles.map((rc) => {
+      const approved = String(rc.approvalStatus || '').toLowerCase() === 'approved';
+      return `
+        <div class="rounded-2xl border border-stone-200 bg-white p-3.5 shadow-xs space-y-2">
+          <div class="flex items-center justify-between text-[11px]">
+            <span class="text-stone-500">${esc(rc.date || '')}</span>
+            <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-forest text-[10px] font-bold">♻️ Recycling</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="w-12 h-12 rounded-xl bg-emerald-50 flex items-center justify-center text-2xl shrink-0">♻️</div>
+            <div class="min-w-0 flex-1">
+              <div class="text-sm font-bold text-stone-900 truncate">${esc(rc.reward)} (${rc.points} pts)</div>
+              <div class="text-[11px] text-stone-500 truncate">${esc(rc.claimId)}${rc.issuedPromoCode ? ` • Promo: ${esc(rc.issuedPromoCode)}` : ''}</div>
+              <div class="text-[11px] font-semibold mt-0.5 ${approved ? 'text-forest' : 'text-amber-800'}">
+                ${approved ? '✓ Approved • Free 140g + 20% OFF issued' : '🕒 Pending proof review on WhatsApp'}
+              </div>
+            </div>
+          </div>
         </div>
-        <span class="text-xs font-bold">${formatRp(o.total)}</span>
-      </div>
-      <p class="text-[11px] text-stone-600">${esc(o.items)}</p>
-      ${o.promoCode ? `
-        <div class="flex flex-wrap items-center gap-1.5">
-          <span class="inline-block px-2 py-0.5 rounded bg-emerald-100 text-forest text-[10px] font-bold">🏷️ ${esc(o.promoCode)}</span>
-          ${savedAmt > 0 ? `<span class="inline-block px-2 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-bold">${t('savedLabel')} ${formatRp(savedAmt)}</span>` : ''}
-          ${o.shippingText === 'FREE' ? `<span class="inline-block px-2 py-0.5 rounded bg-emerald-50 text-forest text-[10px] font-semibold">✓ ${t('free')} ${t('delivery')}</span>` : ''}
-        </div>` : ''}
-      ${o.resi?`<p class="text-[11px] font-mono font-semibold text-forest">📦 Resi / Track: ${esc(o.resi)}</p>`:''}
-      ${o.address?`<p class="text-[11px] text-stone-500">📍 ${esc(o.recipientName)} — ${esc(o.address)}</p>`:''}
-      <div class="flex items-center justify-between pt-1.5 border-t border-stone-200 text-[11px]">
-        <span class="text-stone-400 truncate pr-2">${esc(o.courier)} • ${esc(o.payment)}</span>
-        <div class="flex items-center gap-2.5 shrink-0">
-          <button type="button" onclick="reorderOrder(${idx})" class="px-2.5 py-1 rounded-full bg-white border border-stone-200 text-stone-800 font-semibold">${t('reorderBtn')}</button>
-          ${isOtw&&o.resi&&o.resi.startsWith('http')
-            ? `<button type="button" onclick="openOrderResiLink(${idx})" class="text-forest font-semibold">${t('liveMap')}</button>`
-            : `<button type="button" onclick="askOrderStatusWa(${idx})" class="text-forest font-semibold">${isOtw?t('trackWa'):t('askOtwWa')}</button>`}
-        </div>
-      </div>
-    </div>`;
-  }).join('');
+      `;
+    }).join('');
 
-const recycleActivityHtml = state.recycleHistory.map(rh => `
-    <div class="bg-emerald-50 rounded-xl p-3 border border-forest/20 space-y-1">
-      <div class="flex items-center justify-between">
-        <span class="text-xs font-bold text-forest">♻️ ${t('recycleActivityTitle')}</span>
-        <span class="text-[10px] text-stone-400">${esc(rh.date)}</span>
+    bodyHtml = (orderCards + recycleCards) || emptyActivityHtml(
+      state.activityTab === 'ongoing' ? '🛵' : '🍯',
+      isId ? 'Belum ada aktivitas di tab ini' : 'Nothing here yet',
+      state.activityTab === 'ongoing'
+        ? (isId ? 'Pesanan aktif & status OTW live akan muncul di sini.' : 'Active orders and live OTW delivery timelines show up here.')
+        : (isId ? 'Semua pesanan selesai atau dibatalkan tersimpan rapi di sini.' : 'Completed and canceled orders are saved here.')
+    );
+  }
+
+  wrap.innerHTML = `
+    <!-- Gojek-style Top Header -->
+    <div class="flex items-center justify-between gap-2 pt-1">
+      <div class="flex items-center gap-2 min-w-0">
+        <button type="button" onclick="switchTab('account')" aria-label="Back to Account"
+          class="w-9 h-9 rounded-full border border-stone-200 bg-white flex items-center justify-center text-sm font-bold shrink-0">←</button>
+        <h1 class="font-serif text-3xl font-semibold text-stone-900 truncate">${isId ? 'Aktivitas' : 'Activity'}</h1>
       </div>
-      <p class="text-[11px] text-stone-700"><strong>${rh.points} pts</strong> → Free <strong>${esc(rh.reward)}</strong></p>
-      <p class="text-[10px] text-stone-500">${esc(rh.summary)}</p>
-    </div>`).join('');
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" onclick="openWaLink('Halo Baduy Forest Honey, saya butuh bantuan mengenai pesanan saya.')"
+          class="px-3 py-1.5 rounded-full border border-stone-200 bg-white text-[11px] font-semibold text-stone-800">? ${isId ? 'Bantuan' : 'Help Center'}</button>
+        <button type="button" onclick="_lastActivitySyncMs=Date.now(); syncFromCloud(false);" aria-label="Refresh statuses"
+          class="w-8 h-8 rounded-full border border-stone-200 bg-white flex items-center justify-center text-xs font-bold text-stone-700">↻</button>
+      </div>
+    </div>
 
-  const combinedActivity = (ordersHtml || recycleActivityHtml)
-    ? `${ordersHtml}${recycleActivityHtml}`
-    : `<p class="text-xs text-stone-400 py-4 text-center">${t('noOrders')}</p>`;
+    <!-- Underline Tabs -->
+    <div class="flex border-b border-stone-200 overflow-x-auto no-scrollbar">
+      ${tabs.map((tb) => {
+        const active = state.activityTab === tb.key;
+        return `<button type="button" onclick="state.activityTab='${tb.key}'; saveState(); renderActivity();"
+          class="flex-1 whitespace-nowrap px-2 py-2.5 text-xs font-bold border-b-2 transition ${active ? 'border-forest text-stone-900' : 'border-transparent text-stone-400'}">${tb.label}</button>`;
+      }).join('')}
+    </div>
 
-  el.innerHTML = `${profileHeader}${state.member?renderMemberCardHtml():''}${menuCard}<div class="bg-white rounded-2xl border border-stone-200 p-4 space-y-3 shadow-sm"><div class="flex items-center justify-between"><div class="text-[11px] font-bold uppercase text-stone-700">${t('activityTitle')}</div>${cloudReady?`<button onclick="syncFromCloud({manual:true})" class="text-[10px] font-semibold text-forest">${t('refreshStatus')}</button>`:''}</div>${activityStatsBar}${combinedActivity}</div><div class="text-center space-y-1 pt-1"><p class="text-[11px] text-stone-400">Baduy Forest Honey • App Version 2.6</p><button onclick="openSellerOtwModal()" class="text-[10px] text-stone-400 underline">${t('sellerOtwBtn')}</button></div>`;
-  if (!p.googleVerified) renderGoogleButton();
+    <!-- Filter Chips -->
+    <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+      ${chips.map((ch) => {
+        const active = state.activityFilter === ch.key;
+        return `<button type="button" onclick="state.activityFilter='${ch.key}'; saveState(); renderActivity();"
+          class="px-3.5 py-1.5 rounded-full text-[11px] font-semibold border whitespace-nowrap transition ${active ? 'bg-forest text-white border-forest' : 'bg-white text-stone-700 border-stone-200'}">${ch.label}</button>`;
+      }).join('')}
+      <select onchange="state.activityStatusFilter=this.value; renderActivity();"
+        class="px-3 py-1.5 rounded-full text-[11px] font-semibold border border-stone-200 bg-white text-stone-700 shrink-0">
+        <option value="all" ${state.activityStatusFilter === 'all' ? 'selected' : ''}>Status ⌄</option>
+        <option value="placed" ${state.activityStatusFilter === 'placed' ? 'selected' : ''}>Placed</option>
+        <option value="preparing" ${state.activityStatusFilter === 'preparing' ? 'selected' : ''}>Preparing</option>
+        <option value="otw" ${state.activityStatusFilter === 'otw' ? 'selected' : ''}>OTW</option>
+        <option value="delivered" ${state.activityStatusFilter === 'delivered' ? 'selected' : ''}>Delivered</option>
+        <option value="canceled" ${state.activityStatusFilter === 'canceled' ? 'selected' : ''}>Canceled</option>
+      </select>
+    </div>
+
+    <!-- Summary Bar (like GoPay transactions) -->
+    <button type="button" onclick="openSpendSummaryModal()"
+      class="w-full rounded-2xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 flex items-center justify-between gap-2 text-left">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="text-base">🧾</span>
+        <span class="text-xs font-semibold text-stone-800 truncate">${isId ? 'Ringkasan Belanja & Hemat Promo' : 'Total Spend & Promo Savings'}</span>
+      </div>
+      <span class="text-[11px] font-bold text-forest shrink-0">${formatRp(totalDeliveredSpend)}${totalSaved > 0 ? ` • Saved` : ''} ›</span>
+    </button>
+
+    <!-- Cards -->
+    <div class="space-y-3">${bodyHtml}</div>
+  `;
 }
 
-function showToast(msg) {
-  let tEl = document.getElementById('bf-toast');
-  if (!tEl) { tEl = document.createElement('div'); tEl.id = 'bf-toast'; tEl.className = 'fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-stone-900 text-white text-xs font-medium shadow-lg transition-opacity pointer-events-none text-center max-w-xs'; document.body.appendChild(tEl); }
-  tEl.textContent = msg; tEl.style.opacity = '1'; clearTimeout(window._bfT); window._bfT = setTimeout(() => { tEl.style.opacity = '0'; }, 2400);
+function emptyActivityHtml(icon, title, sub) {
+  return `
+    <div class="rounded-2xl border border-stone-200 bg-white p-8 text-center space-y-1.5">
+      <div class="text-3xl">${icon}</div>
+      <div class="font-serif text-lg font-semibold text-stone-900">${esc(title)}</div>
+      <p class="text-[11px] text-stone-500 max-w-xs mx-auto">${esc(sub)}</p>
+    </div>
+  `;
 }
 
-function initApp() {
-  injectThemeStyles();
-  applyThemeAndLang();
-  evaluateAutoTierUpgrade(false);
-  loadGoogleScript();
-  document.getElementById('search-input')?.addEventListener('input', e => { state.search = e.target.value; renderShop(); });
-  document.querySelectorAll('.filter-pill').forEach(btn => btn.addEventListener('click', () => {
-    state.filter = btn.dataset.filter;
-    document.querySelectorAll('.filter-pill').forEach(b => {
-      const on = b.dataset.filter === state.filter;
-      b.classList.toggle('bg-forest', on); b.classList.toggle('text-white', on); b.classList.toggle('bg-white', !on); b.classList.toggle('text-stone-700', !on);
+function renderActivityOrderCard(o) {
+  const meta = getStatusMeta(o.status);
+  const norm = normalizeStatus(o.status);
+  const thumb = (Array.isArray(o.rawItems) && o.rawItems[0]?.img) ? o.rawItems[0].img : CONFIG.LOGO_SRC;
+  const isCanceled = norm === 'canceled';
+  const schedDate = extractScheduledDate(o);
+  const idSafe = String(o.id || '').replace(/[^A-Za-z0-9_-]/g, '');
+
+  const pillHtml = isCanceled
+    ? `<span class="text-xs font-bold text-stone-400">Rp 0</span>`
+    : `<span class="px-2 py-0.5 rounded-full text-[9px] font-bold ${meta.bgCls} ${meta.textCls}">${schedDate ? `📅 ${esc(schedDate)}` : esc(meta.short)}</span>`;
+
+  return `
+    <div class="rounded-2xl border border-stone-200 bg-white p-3.5 shadow-xs space-y-2.5">
+      <div class="flex items-center justify-between gap-2 text-[11px]">
+        <span class="text-stone-500 truncate">${esc(o.createdAt || o.date || '')}</span>
+        ${pillHtml}
+      </div>
+
+      <div onclick="openOrderTimelineModal('${idSafe}')" class="flex items-center gap-3 cursor-pointer">
+        <img src="${esc(thumb)}" alt="Order" onerror="safeImgFallback(this)" class="w-12 h-12 rounded-xl object-cover border border-stone-200 bg-stone-50 shrink-0" />
+        <div class="min-w-0 flex-1">
+          <div class="text-sm font-bold text-stone-900 truncate">${esc(o.id)} • ${isCanceled ? formatRp(0) : formatRp(o.total)}</div>
+          <div class="text-[11px] text-stone-500 truncate">${esc(o.items || '')}</div>
+          <div class="text-[11px] font-semibold mt-0.5 flex items-center gap-1 ${meta.textCls}">
+            <span>${meta.icon}</span>
+            <span class="truncate">${esc(meta.label)}${norm === 'otw' && o.etaText ? ` • ${esc(o.etaText)}` : ''}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap gap-1.5 pt-1 border-t border-stone-100">
+        <button type="button" onclick="openOrderTimelineModal('${idSafe}')"
+          class="flex-1 min-w-[95px] py-1.5 px-2.5 rounded-full bg-emerald-50 text-forest text-[11px] font-bold">
+          ${isOrderOngoing(o) ? (state.lang === 'id' ? 'Lacak Live' : 'Track Live') : (state.lang === 'id' ? 'Detail' : 'Details')}
+        </button>
+        ${isOrderCancelable(o)
+          ? `<button type="button" onclick="openCancelOrderModal('${idSafe}')"
+              class="py-1.5 px-3 rounded-full bg-red-50 text-red-700 text-[11px] font-semibold">${state.lang === 'id' ? 'Batalkan' : 'Cancel'}</button>`
+          : ''}
+        <button type="button" onclick="reorderOrder('${idSafe}')"
+          class="py-1.5 px-3 rounded-full border border-stone-200 bg-white text-stone-800 text-[11px] font-semibold">${state.lang === 'id' ? 'Pesan Lagi' : 'Reorder'}</button>
+      </div>
+    </div>
+  `;
+}
+
+// DoorDash / GoFood-style Order Timeline Modal
+function openOrderTimelineModal(orderId) {
+  const o = state.orders.find((x) => String(x.id).replace(/[^A-Za-z0-9_-]/g, '') === orderId);
+  if (!o) return;
+  const isId = state.lang === 'id';
+  const norm = normalizeStatus(o.status);
+  const meta = getStatusMeta(o.status);
+  const tl = o.timeline || {};
+  const idSafe = String(o.id || '').replace(/[^A-Za-z0-9_-]/g, '');
+
+  const stageOrder = ['placed', 'preparing', 'otw', 'delivered'];
+  const activeIdx = norm === 'payment_confirmed' ? 0 : stageOrder.indexOf(norm);
+
+  const progressBar = norm === 'canceled'
+    ? `<div class="rounded-xl bg-red-50 border border-red-200/60 p-3 text-xs text-red-700 font-semibold">
+        ! ${isId ? 'Pesanan Dibatalkan' : 'Order Canceled'}${tl.canceledAt ? ` • ${esc(tl.canceledAt)}` : ''}
+        ${o.cancelReason ? `<div class="text-[11px] font-normal mt-0.5">${isId ? 'Alasan:' : 'Reason:'} ${esc(o.cancelReason)}</div>` : ''}
+      </div>`
+    : `<div class="pt-1 pb-2">
+        <div class="grid grid-cols-4 gap-1 relative">
+          ${[
+            { icon: '📝', label: isId ? 'Dibuat' : 'Placed' },
+            { icon: '📦', label: isId ? 'Disiapkan' : 'Preparing' },
+            { icon: '🛵', label: 'OTW' },
+            { icon: '🏠', label: isId ? 'Sampai' : 'Delivered' }
+          ].map((st, idx) => {
+            const done = idx <= activeIdx;
+            return `<div class="flex flex-col items-center text-center gap-1">
+              <div class="w-8 h-8 rounded-full flex items-center justify-center text-sm ${done ? 'bg-forest text-white shadow-xs' : 'bg-stone-100 text-stone-400'}">${st.icon}</div>
+              <span class="text-[10px] font-semibold ${done ? 'text-stone-900' : 'text-stone-400'}">${st.label}</span>
+            </div>`;
+          }).join('')}
+        </div>
+        <div class="mt-3 space-y-1.5 text-[11px] border-t border-stone-100 pt-2.5">
+          ${tl.placedAt ? `<div class="flex justify-between"><span class="text-stone-500">Order Placed</span><span class="font-medium">${esc(tl.placedAt)}</span></div>` : ''}
+          ${tl.paidAt ? `<div class="flex justify-between"><span class="text-stone-500">Payment Confirmed</span><span class="font-medium">${esc(tl.paidAt)}</span></div>` : ''}
+          ${tl.preparingAt ? `<div class="flex justify-between"><span class="text-stone-500">Preparing</span><span class="font-medium">${esc(tl.preparingAt)}</span></div>` : ''}
+          ${tl.otwAt ? `<div class="flex justify-between"><span class="text-stone-500">OTW / Shipped</span><span class="font-medium">${esc(tl.otwAt)}</span></div>` : ''}
+          ${tl.deliveredAt ? `<div class="flex justify-between"><span class="text-stone-500">Delivered</span><span class="font-medium text-forest">${esc(tl.deliveredAt)}</span></div>` : ''}
+        </div>
+      </div>`;
+
+  // Driver / Live Resi card (shows whenever seller fills driverName / driverPlate / resiOrLink in Google Sheet!)
+  const hasDriverOrResi = o.driverName || o.driverPlate || o.driverPhone || o.resi;
+  const isResiUrl = /^https?:\/\//i.test(String(o.resi || '').trim());
+  const driverHtml = hasDriverOrResi
+    ? `<div class="rounded-2xl border border-stone-200 bg-stone-50 p-3 space-y-2">
+        <div class="text-[10px] font-bold uppercase tracking-wider text-stone-500">${isId ? 'Kurir & Pelacakan Live' : 'Courier & Live Tracking'}</div>
+        ${(o.driverName || o.driverPlate) ? `
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-bold text-stone-900">${esc(o.driverName || o.courier)}</div>
+              ${o.driverPlate ? `<div class="text-[11px] font-mono text-stone-600">${esc(o.driverPlate)}</div>` : ''}
+            </div>
+            ${o.driverPhone ? `<a href="tel:${esc(o.driverPhone)}" class="px-3 py-1.5 rounded-full bg-forest text-white text-[11px] font-bold">Call</a>` : ''}
+          </div>` : ''}
+        ${o.resi ? (isResiUrl
+          ? `<a href="${esc(o.resi)}" target="_blank" rel="noopener noreferrer" class="block w-full text-center py-2 rounded-full bg-forest text-white text-xs font-bold">Open Live Courier Tracking →</a>`
+          : `<div class="flex items-center justify-between gap-2 rounded-xl bg-white border border-stone-200 px-3 py-2 text-xs">
+              <span class="font-mono font-semibold truncate">${esc(o.resi)}</span>
+              <button type="button" onclick="copyText('${esc(String(o.resi).replace(/'/g, ''))}', 'Resi copied!')" class="text-[10px] font-bold text-forest shrink-0">Copy</button>
+            </div>`) : ''}
+      </div>`
+    : '';
+
+  const receiptItems = Array.isArray(o.rawItems) && o.rawItems.length
+    ? o.rawItems.map((it) => `<div class="flex justify-between text-xs gap-2"><span class="text-stone-700">${it.qty}× ${esc(it.name)}</span><span class="font-medium shrink-0">${formatRp((it.price || 0) * (it.qty || 1))}</span></div>`).join('')
+    : `<div class="text-xs text-stone-700">${esc(o.items || '')}</div>`;
+
+  openDetailModal(`
+    <div class="space-y-3.5">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-stone-400">${esc(o.id)}</span>
+          <h2 class="font-serif text-2xl font-semibold text-stone-900 leading-tight">${esc(meta.label)}</h2>
+          ${o.etaText ? `<span class="inline-block mt-1 px-2 py-0.5 rounded-full bg-emerald-50 text-forest text-[10px] font-bold">ETA: ${esc(o.etaText)}</span>` : ''}
+        </div>
+        <button type="button" onclick="closeDetailModal()" class="w-8 h-8 rounded-full bg-stone-100 text-stone-700 text-xs font-bold shrink-0">✕</button>
+      </div>
+
+      ${progressBar}
+      ${driverHtml}
+
+      <div class="rounded-2xl border border-stone-200 bg-white p-3 space-y-2">
+        <div class="text-[10px] font-bold uppercase tracking-wider text-stone-500">${isId ? 'Rincian Pesanan' : 'Order Details'}</div>
+        ${receiptItems}
+        <div class="pt-2 border-t border-stone-100 space-y-1 text-xs">
+          <div class="flex justify-between text-stone-500"><span>Subtotal</span><span>${formatRp(o.subtotal)}</span></div>
+          ${o.discountAmount > 0 ? `<div class="flex justify-between text-forest font-semibold"><span>Promo ${esc(o.promoCode || '')}</span><span>− ${formatRp(o.discountAmount)}</span></div>` : ''}
+          <div class="flex justify-between text-stone-500"><span>Shipping</span><span class="text-[10px] text-right">${esc(o.shippingFeeText || 'Confirmed via WhatsApp')}</span></div>
+          <div class="flex justify-between font-bold text-stone-900 pt-1 border-t border-stone-100"><span>Items Total</span><span>${formatRp(o.total)}</span></div>
+        </div>
+        <div class="text-[11px] text-stone-500 pt-1">📍 ${esc(o.address || '')}</div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" onclick="_lastActivitySyncMs=Date.now(); syncFromCloud(false).then(()=>openOrderTimelineModal('${idSafe}'));"
+          class="py-2 rounded-full border border-stone-200 bg-stone-50 text-xs font-semibold text-stone-800">↻ ${isId ? 'Cek Status Baru' : 'Refresh Status'}</button>
+        <button type="button" onclick="reorderOrder('${idSafe}'); closeDetailModal();"
+          class="py-2 rounded-full bg-forest text-white text-xs font-semibold">${isId ? 'Pesan Lagi' : 'Reorder Items'}</button>
+      </div>
+      ${isOrderCancelable(o)
+        ? `<button type="button" onclick="openCancelOrderModal('${idSafe}')" class="w-full py-2 rounded-full bg-red-50 text-red-700 text-xs font-bold">${isId ? 'Batalkan Pesanan Ini' : 'Cancel This Order'}</button>`
+        : `<button type="button" onclick="openWaLink('Halo Baduy Forest Honey, saya ingin tanya status pesanan ${esc(o.id)}.')" class="w-full py-2 rounded-full border border-stone-200 text-xs font-semibold text-stone-700">${isId ? 'Hubungi Kami di WhatsApp' : 'Ask Help on WhatsApp'}</button>`}
+    </div>
+  `);
+          }
+
+function openCancelOrderModal(orderId) {
+  const o = state.orders.find((x) => String(x.id).replace(/[^A-Za-z0-9_-]/g, '') === orderId);
+  if (!o) return;
+  const isId = state.lang === 'id';
+  const idSafe = String(o.id || '').replace(/[^A-Za-z0-9_-]/g, '');
+  openDetailModal(`
+    <div class="space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="font-serif text-2xl font-semibold text-stone-900">${isId ? 'Batalkan Pesanan?' : 'Cancel Order?'}</h2>
+        <button type="button" onclick="closeDetailModal()" class="w-8 h-8 rounded-full bg-stone-100 text-stone-700 text-xs font-bold">✕</button>
+      </div>
+      <p class="text-xs text-stone-600">${isId ? `Pesanan ${esc(o.id)} akan dipindahkan ke Riwayat sebagai Dibatalkan.` : `Order ${esc(o.id)} will stay in your History marked as Canceled.`}</p>
+      <select id="cancel-reason-select" class="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs">
+        <option value="Changed mind">${isId ? 'Berubah pikiran' : 'Changed mind'}</option>
+        <option value="Want to add/edit items">${isId ? 'Ingin ubah / tambah item' : 'Want to add or edit items'}</option>
+        <option value="Shipping cost issue">${isId ? 'Pertimbangan ongkos kirim' : 'Shipping cost issue'}</option>
+        <option value="Ordered by mistake">${isId ? 'Salah pesan' : 'Ordered by mistake'}</option>
+      </select>
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button type="button" onclick="closeDetailModal()" class="py-2.5 rounded-full border border-stone-200 text-xs font-semibold">${isId ? 'Tidak Jadi' : 'Keep Order'}</button>
+        <button id="confirm-cancel-btn" type="button" onclick="confirmCancelOrder('${idSafe}')" class="py-2.5 rounded-full bg-red-700 text-white text-xs font-bold">${isId ? 'Ya, Batalkan' : 'Confirm Cancel'}</button>
+      </div>
+    </div>
+  `);
+}
+
+async function confirmCancelOrder(orderId) {
+  const o = state.orders.find((x) => String(x.id).replace(/[^A-Za-z0-9_-]/g, '') === orderId);
+  if (!o) return;
+  const reason = document.getElementById('cancel-reason-select')?.value || 'Canceled by customer';
+  const btn = document.getElementById('confirm-cancel-btn');
+  if (btn) { btn.disabled = true; btn.textContent = '...'; }
+
+  try {
+    await apiPost({ action: 'cancelOrder', orderId: o.id, reason, ...getIdentifiers() });
+  } catch (_) {}
+
+  o.status = 'canceled';
+  o.cancelReason = reason;
+  o.timeline = o.timeline || {};
+  o.timeline.canceledAt = `${todayDateShort()}, ${nowTimeShort()} WIB`;
+  saveState();
+  closeDetailModal();
+  showToast(`Order ${o.id} canceled`, 'info');
+  renderActivity();
+}
+
+// Reorder uses CURRENT catalog prices (so Black 140g reorders at Rp 55.000!)
+function reorderOrder(orderId) {
+  const o = state.orders.find((x) => String(x.id).replace(/[^A-Za-z0-9_-]/g, '') === orderId);
+  if (!o) return;
+  let added = 0;
+
+  if (Array.isArray(o.rawItems) && o.rawItems.length) {
+    o.rawItems.forEach((it) => {
+      const qty = Math.max(1, Number(it.qty) || 1);
+      const prod = PRODUCTS.find((p) => p.id === it.id || p.name.toLowerCase() === String(it.name).toLowerCase());
+      const hamp = HAMPERS.find((h) => h.id === it.id || h.name.toLowerCase() === String(it.name).toLowerCase());
+      if (prod) {
+        for (let i = 0; i < qty; i++) addProductToBag(prod.id, true);
+        added += qty;
+      } else if (hamp) {
+        for (let i = 0; i < qty; i++) addHamperToBag(hamp.id);
+        added += qty;
+      }
     });
-    renderShop();
-  }));
-  updateBagBadge(); renderShop(); handleUrlTracking();
-  if (isCloudEnabled() && (state.profile.email || state.profile.phone || state.member?.cardNo)) {
-    syncFromCloud({ manual: false });
+  }
+
+  if (added > 0) {
+    showToast(`Added ${added} item(s) at current prices!`);
+    openBagModal();
+  } else {
+    showToast(state.lang === 'id' ? 'Pilih ulang item dari Toko ya!' : 'Item list unavailable—browse Shop to reorder.', 'info');
+    switchTab('shop');
   }
 }
 
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initApp);
-else initApp();
-// END OF FILE
+function openSpendSummaryModal() {
+  const delivered = state.orders.filter((o) => normalizeStatus(o.status) === 'delivered');
+  const canceled = state.orders.filter((o) => normalizeStatus(o.status) === 'canceled');
+  const totalSpend = delivered.reduce((s, o) => s + (Number(o.total) || 0), 0);
+  const totalSaved = state.orders
+    .filter((o) => normalizeStatus(o.status) !== 'canceled')
+    .reduce((s, o) => s + (Number(o.discountAmount) || 0), 0);
+
+  openDetailModal(`
+    <div class="space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="font-serif text-2xl font-semibold text-stone-900">${state.lang === 'id' ? 'Ringkasan Belanja' : 'Spend Summary'}</h2>
+        <button type="button" onclick="closeDetailModal()" class="w-8 h-8 rounded-full bg-stone-100 text-stone-700 text-xs font-bold">✕</button>
+      </div>
+      <div class="rounded-2xl border border-stone-200 bg-stone-50 p-3.5 space-y-2 text-xs">
+        <div class="flex justify-between"><span>Delivered Orders</span><strong>${delivered.length}</strong></div>
+        <div class="flex justify-between"><span>Canceled Orders</span><strong>${canceled.length}</strong></div>
+        <div class="flex justify-between"><span>Total Promo Savings</span><strong class="text-forest">${formatRp(totalSaved)}</strong></div>
+        <div class="flex justify-between pt-2 border-t border-stone-200 text-sm"><span>Delivered Total (excl. shipping)</span><strong>${formatRp(totalSpend)}</strong></div>
+      </div>
+    </div>
+  `);
+              }
+
+// ---------------- APP BOOTSTRAP ----------------
+function initApp() {
+  applyTheme(state.theme);
+  injectHeaderControls();
+  applyStaticTranslations();
+
+  // Wire search & filter pills
+  const searchEl = document.getElementById('search-input');
+  if (searchEl) {
+    searchEl.value = state.search || '';
+    searchEl.addEventListener('input', (e) => {
+      state.search = e.target.value;
+      renderShop();
+    });
+  }
+  document.querySelectorAll('.filter-pill').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.filter = btn.dataset.filter || 'all';
+      renderShop();
+    });
+  });
+
+  // Support deep link e.g. ?tab=activity
+  const params = new URLSearchParams(window.location.search);
+  const startTab = params.get('tab') || state.tab || 'shop';
+  switchTab(startTab);
+
+  // Silent background sync on startup if customer already has identifiers
+  if (state.profile.email || state.profile.phone || state.member.cardNo) {
+    syncFromCloud(true);
+  }
+
+  // Schedule funny reminder banner after natural delay
+  scheduleAutoNudge();
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initApp);
+} else {
+  initApp();
+}
