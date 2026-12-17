@@ -3,17 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#1E4330" />
+  <meta id="meta-theme-color" name="theme-color" content="#1E4330" />
   <meta name="description" content="Baduy Forest Honey — Raw, lab-tested, 100% Halal wild forest honey and curated gift hampers from Banten, West Java." />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Baduy Forest" />
 
   <title>Baduy Forest Honey — Raw Wild Forest Honey</title>
 
-  <link rel="icon" type="image/png" href="logo.png" />
-  <link rel="apple-touch-icon" href="logo.png" />
-  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="logo.png?v=15" />
+  <link rel="apple-touch-icon" href="logo.png?v=15" />
+  <link rel="manifest" href="manifest.json?v=15" />
 
   <!-- Apply saved theme & language before first paint to prevent white flash -->
   <script>
@@ -22,6 +23,8 @@
         var t = localStorage.getItem('bf_theme') === 'dark' ? 'dark' : 'light';
         document.documentElement.dataset.theme = t;
         document.documentElement.lang = localStorage.getItem('bf_lang') === 'id' ? 'id' : 'en';
+        var meta = document.getElementById('meta-theme-color');
+        if (meta) meta.setAttribute('content', t === 'dark' ? '#141C18' : '#1E4330');
       } catch (e) {}
     })();
   </script>
@@ -31,7 +34,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
-  <!-- Tailwind CSS v3 Play CDN + Custom Brand Config -->
+  <!-- Tailwind CSS v3 Play CDN + Brand Config -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -50,7 +53,9 @@
   </script>
 
   <style>
-    /* Utility helpers used by app.js v14.1 */
+    html {
+      scroll-padding-top: 76px;
+    }
     .shadow-xs {
       box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
     }
@@ -68,13 +73,32 @@
     .filter-pill.bg-forest {
       border-color: transparent !important;
     }
-
-    /* Smooth bottom-safe spacing */
     .pb-safe {
       padding-bottom: env(safe-area-inset-bottom, 0px);
     }
+    .pt-safe {
+      padding-top: env(safe-area-inset-top, 0px);
+    }
 
-    /* Pre-paint Eye-Comfort Dark Mode (matches & reinforces app.js v14.1) */
+    /* Creative Reminder Banner (top drop-in like Gojek / Shopee notifications) */
+    @keyframes nudgeSlideDown {
+      0% { opacity: 0; transform: translateY(-20px) scale(0.97); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .animate-nudge {
+      animation: nudgeSlideDown 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Modal bottom-sheet slide */
+    @keyframes sheetUp {
+      0% { opacity: 0; transform: translateY(18px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    .animate-sheet {
+      animation: sheetUp 0.22s ease-out forwards;
+    }
+
+    /* Pre-paint Eye-Comfort Dark Mode */
     html[data-theme="dark"],
     html[data-theme="dark"] body {
       background-color: #111714 !important;
@@ -82,8 +106,9 @@
       color-scheme: dark;
     }
     html[data-theme="dark"] header,
-    html[data-theme="dark"] nav {
-      background-color: rgba(20, 28, 24, 0.94) !important;
+    html[data-theme="dark"] nav,
+    html[data-theme="dark"] .sticky-subbar {
+      background-color: rgba(20, 28, 24, 0.95) !important;
       border-color: #29362F !important;
     }
     html[data-theme="dark"] .bg-white {
@@ -136,6 +161,19 @@
     html[data-theme="dark"] .text-amber-800 {
       color: #F3D58D !important;
     }
+    html[data-theme="dark"] .bg-red-50 {
+      background-color: #331C1C !important;
+      border-color: #5C2C2C !important;
+    }
+    html[data-theme="dark"] .text-red-700,
+    html[data-theme="dark"] .text-red-600 {
+      color: #F2A2A2 !important;
+    }
+    html[data-theme="dark"] .bg-sky-50,
+    html[data-theme="dark"] .bg-blue-50 {
+      background-color: #1A2B36 !important;
+      border-color: #2A4658 !important;
+    }
     html[data-theme="dark"] input,
     html[data-theme="dark"] select,
     html[data-theme="dark"] textarea {
@@ -150,16 +188,23 @@
     html[data-theme="dark"] .hover\:bg-stone-50:hover {
       background-color: #212D27 !important;
     }
+    html[data-theme="dark"] .nudge-card {
+      background-color: rgba(24, 33, 29, 0.96) !important;
+      border-color: #31453B !important;
+    }
   </style>
 </head>
 <body class="bg-[#F6F5F1] text-stone-900 font-sans antialiased min-h-screen">
 
+  <!-- Top drop-in mount for creative reminder pop-ups (powered by app.js) -->
+  <div id="bf-nudge-root" class="fixed top-3 inset-x-0 z-50 px-3 pointer-events-none max-w-md mx-auto"></div>
+
   <div class="max-w-md mx-auto min-h-screen flex flex-col relative">
 
-    <!-- Top Header (app.js injects EN/ID toggle & theme button right before Bag button) -->
-    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-stone-200 px-3 py-2.5 flex items-center gap-2">
+    <!-- Sticky Header (app.js inserts EN/ID toggle & theme button right before Bag button) -->
+    <header id="app-header" class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-stone-200 px-3 py-2.5 pt-safe flex items-center gap-2">
       <button type="button" onclick="switchTab('shop')" class="flex items-center gap-2 text-left min-w-0 shrink">
-        <img src="logo.png" alt="Baduy Forest Honey" class="w-9 h-9 rounded-full object-cover border border-stone-200 bg-stone-900 shrink-0" />
+        <img src="logo.png?v=15" alt="Baduy Forest Honey" class="w-9 h-9 rounded-full object-cover border border-stone-200 bg-stone-900 shrink-0" />
         <span class="font-serif text-[17px] leading-[1.08] font-semibold tracking-tight text-stone-900">Baduy Forest</span>
       </button>
 
@@ -174,11 +219,10 @@
     </header>
 
     <!-- Main Scrollable Content -->
-    <main class="flex-1 px-3.5 pt-3.5 pb-24">
+    <main class="flex-1 px-3.5 pt-4 pb-24">
 
       <!-- SHOP VIEW -->
       <section id="view-shop" class="space-y-3.5">
-        <!-- Search -->
         <div class="relative">
           <svg class="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M10.5 18a7.5 7.5 0 110-15 7.5 7.5 0 010 15z" />
@@ -187,12 +231,12 @@
             class="w-full rounded-full border border-stone-200 bg-white pl-10 pr-4 py-2.5 text-xs text-stone-900 placeholder:text-stone-400 shadow-xs focus:outline-none focus:ring-2 focus:ring-forest/30" />
         </div>
 
-        <!-- Apiary Club Banner -->
+        <!-- Apiary Club Banner (aligned with new rewards: no false free-delivery promise) -->
         <div onclick="switchTab('club')" class="rounded-2xl bg-forest text-white p-4 flex items-center justify-between gap-3 shadow-sm cursor-pointer active:scale-[0.99] transition">
           <div class="min-w-0">
             <span class="text-[10px] font-bold uppercase tracking-widest text-emerald-200/80">Apiary Club</span>
-            <h2 class="font-serif text-[22px] leading-tight font-semibold mt-0.5">Save up to 20% + Free Delivery</h2>
-            <p class="text-[11px] text-emerald-100/80 mt-1">Tap to activate your member tier</p>
+            <h2 class="font-serif text-[22px] leading-tight font-semibold mt-0.5">Welcome 10% OFF + Eco Rewards</h2>
+            <p class="text-[11px] text-emerald-100/80 mt-1">Recycle empty jars for a free 140g + 20% off</p>
           </div>
           <button type="button" onclick="event.stopPropagation(); switchTab('club')"
             class="px-3.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs font-semibold shrink-0 transition">Join →</button>
@@ -206,13 +250,13 @@
           <button type="button" data-filter="glass" class="filter-pill px-4 py-1.5 rounded-full text-xs font-semibold bg-white text-stone-700 border border-stone-200 transition whitespace-nowrap">Glass</button>
         </div>
 
-        <!-- Trust banner (#bf-trust-banner) is automatically inserted above this grid by app.js -->
+        <!-- Trust banner (#bf-trust-banner) injected above grid by app.js -->
         <div id="product-grid" class="grid grid-cols-2 gap-3"></div>
       </section>
 
       <!-- HAMPERS VIEW -->
       <section id="view-hampers" class="hidden space-y-4">
-        <div>
+        <div class="pt-1">
           <h1 class="font-serif text-3xl font-semibold text-stone-900">Hampers</h1>
           <p class="text-xs text-stone-500 mt-1">Hand-packed raw Baduy forest honey gift sets for every occasion.</p>
         </div>
@@ -221,23 +265,35 @@
 
       <!-- CLUB VIEW -->
       <section id="view-club" class="hidden space-y-4">
-        <div>
+        <div class="pt-1">
           <h1 class="font-serif text-3xl font-semibold text-stone-900">Apiary Club</h1>
-          <p class="text-xs text-stone-500 mt-1">Instant storewide discounts &amp; bottle refill rewards.</p>
+          <p class="text-xs text-stone-500 mt-1">Member card, welcome discount &amp; bottle recycling loop.</p>
         </div>
         <div id="club-tiers" class="space-y-4"></div>
       </section>
 
       <!-- ACCOUNT VIEW -->
       <section id="view-account" class="hidden space-y-4">
-        <h1 class="font-serif text-3xl font-semibold text-stone-900">Account</h1>
+        <div class="pt-1">
+          <h1 class="font-serif text-3xl font-semibold text-stone-900">Account</h1>
+        </div>
         <div id="account-content" class="space-y-4"></div>
+      </section>
+
+      <!-- ACTIVITY SUB-VIEW (Gojek-style tabs & timeline cards, rendered by app.js) -->
+      <section id="view-activity" class="hidden space-y-3.5">
+        <div id="activity-content" class="space-y-3.5"></div>
+      </section>
+
+      <!-- SETTINGS SUB-VIEW (Cloud Sync, Restore, Reminders & Sign Out, rendered by app.js) -->
+      <section id="view-settings" class="hidden space-y-3.5">
+        <div id="settings-content" class="space-y-3.5"></div>
       </section>
 
     </main>
 
     <!-- Bottom Navigation Bar -->
-    <nav class="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-stone-200 pb-safe">
+    <nav id="app-nav" class="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-stone-200 pb-safe">
       <div class="max-w-md mx-auto grid grid-cols-4 px-2 py-2">
         <button type="button" data-tab="shop" onclick="switchTab('shop')"
           class="nav-btn flex flex-col items-center justify-center gap-0.5 py-1 text-forest font-semibold transition">
@@ -275,20 +331,20 @@
 
   </div>
 
-  <!-- Product / Hamper / Info Detail Modal -->
+  <!-- Detail / Timeline / OTP / Cancel Modal -->
   <div id="detail-modal" onclick="if(event.target===this) closeDetailModal()"
     class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center">
-    <div class="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+    <div class="animate-sheet bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
       <div id="detail-modal-body" class="p-4 overflow-y-auto pb-safe"></div>
     </div>
   </div>
 
-  <!-- Shopping Bag Modal -->
+  <!-- Shopping Bag & Checkout Modal -->
   <div id="bag-modal" onclick="if(event.target===this) closeBagModal()"
     class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center">
-    <div class="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+    <div class="animate-sheet bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
       <div class="px-4 py-3 border-b border-stone-200 flex items-center justify-between shrink-0">
-        <h2 class="font-serif text-xl font-semibold text-stone-900">Your Bag</h2>
+        <h2 id="bag-modal-title" class="font-serif text-xl font-semibold text-stone-900">Your Bag</h2>
         <button type="button" onclick="closeBagModal()" aria-label="Close bag"
           class="w-8 h-8 rounded-full bg-stone-100 text-stone-700 flex items-center justify-center text-xs font-bold">✕</button>
       </div>
@@ -296,6 +352,17 @@
     </div>
   </div>
 
-  <script src="app.js?v=14.1"></script>
+  <!-- Register Service Worker for fast updates & notification click handling -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('sw.js').then(function (reg) {
+          if (reg && reg.update) reg.update();
+        }).catch(function () {});
+      });
+    }
+  </script>
+
+  <script src="app.js?v=15.0"></script>
 </body>
 </html>
