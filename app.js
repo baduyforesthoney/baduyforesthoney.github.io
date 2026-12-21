@@ -101,55 +101,85 @@ const PRODUCTS = [
   }
 ];
 
+
+
 const HAMPERS = [
   {
-    id: 'h-red', name: 'Single Red Honey Box', price: 145000,
-    imgs: ['h-red.jpg'],
-    badge_en: 'Gift Ready', badge_id: 'Siap Hadiah',
-    summary_en: '1× Red Honey 280g in rigid gift box with ribbon & greeting card.',
-    summary_id: '1× Madu Merah 280g dalam kotak eksklusif berpita & kartu ucapan.'
+    id: 'single-red',
+    badge: 'Gift Ready',
+    badgeId: 'Siap Kado',
+    name: 'Single Red Honey Box',
+    nameId: 'Kotak Tunggal Madu Merah',
+    price: 155000,
+    images: ['h-red.jpg'],
+    desc: '1× Red Honey 280g & wooden honey dipper in a matte black rigid box, finished with branded gold ribbon & greeting card.',
+    descId: '1× Madu Merah 280g & sendok madu kayu dalam kotak kaku hitam matte, lengkap dengan pita emas berlogo & kartu ucapan.'
   },
   {
-    id: 'h-black', name: 'Single Black Honey Box', price: 175000,
-    imgs: ['h-black.jpg'],
-    badge_en: 'Gift Ready', badge_id: 'Siap Hadiah',
-    summary_en: '1× Black Honey 280g in matte black rigid box with ribbon & card.',
-    summary_id: '1× Madu Hitam 280g dalam kotak hitam eksklusif berpita & kartu ucapan.'
+    id: 'single-black',
+    badge: 'Gift Ready',
+    badgeId: 'Siap Kado',
+    name: 'Single Black Honey Box',
+    nameId: 'Kotak Tunggal Madu Hitam',
+    price: 175000,
+    images: ['h-black.jpg'],
+    desc: '1× Black Honey 280g & wooden honey dipper in a rigid gift box, finished with branded gold ribbon & greeting card.',
+    descId: '1× Madu Hitam 280g & sendok madu kayu dalam kotak kaku premium, lengkap dengan pita emas berlogo & kartu ucapan.'
   },
   {
-    id: 'h-duo', name: 'Matte Black Duo Box', price: 225000,
-    imgs: ['h-duo.jpg', 'h-duo-classic.jpg'],
-    badge_en: 'Best Seller', badge_id: 'Terlaris',
-    summary_en: '1× Red 280g + 1× Black 280g in signature matte black rigid box.',
-    summary_id: '1× Madu Merah 280g + 1× Madu Hitam 280g dalam kotak hitam elegan.'
+    id: 'duo-black',
+    badge: 'Best Seller',
+    badgeId: 'Terlaris',
+    name: 'Matte Black Duo Box',
+    nameId: 'Kotak Duo Hitam Matte',
+    price: 250000,
+    images: ['h-duo-black.jpg'],
+    desc: '1× Red Honey 280g, 1× Black Honey 280g & wooden honey dipper in a matte black rigid box with gold inner tray, branded gold ribbon & greeting card.',
+    descId: '1× Madu Merah 280g, 1× Madu Hitam 280g & sendok madu kayu dalam kotak hitam matte dengan tray emas, pita emas berlogo & kartu ucapan.'
   },
   {
-    id: 'h-ivory', name: 'Ivory Ribbon Duo Box', price: 250000,
-    imgs: ['h-ivory-1.jpg', 'h-ivory-2.jpg'],
-    badge_en: 'Elegant', badge_id: 'Elegan',
-    summary_en: '1× Red 280g + 1× Black 280g in embossed ivory box with satin ribbon.',
-    summary_id: '1× Madu Merah 280g + 1× Madu Hitam 280g dalam kotak gading berpita satin.'
+    id: 'duo-ivory',
+    badge: 'Elegant',
+    badgeId: 'Elegan',
+    name: 'Ivory Ribbon Duo Box',
+    nameId: 'Kotak Duo Ivory Pita',
+    price: 250000,
+    images: ['h-duo-ivory-1.jpg', 'h-duo-ivory-2.jpg'],
+    desc: '1× Red Honey 280g, 1× Black Honey 280g & wooden honey dipper in an embossed ivory rigid box with gold inner tray, branded gold ribbon & greeting card.',
+    descId: '1× Madu Merah 280g, 1× Madu Hitam 280g & sendok madu kayu dalam kotak ivory emboss dengan tray emas, pita emas berlogo & kartu ucapan.'
   },
   {
-    id: 'h-imperial', name: 'Duo Beehive Ceramic Set', price: 350000,
-    imgs: ['h-imperial.jpg', 'h-imperial-1.jpg'],
-    badge_en: 'Premium', badge_id: 'Premium',
-    summary_en: 'Dual artisan honey jars paired with decorative beehive presentation & wooden dipper.',
-    summary_id: 'Set dua madu pilihan dengan kemasan eksklusif & sendok madu kayu.'
+    id: 'ceramic-beehive',
+    badge: 'Premium',
+    badgeId: 'Premium',
+    name: 'Duo Beehive Ceramic Set',
+    nameId: 'Set Keramik Sarang Lebah Duo',
+    price: 350000,
+    images: ['h-ceramic-beehive.jpg'],
+    desc: '1× Red Honey 280g, 1× Black Honey 280g, white ceramic beehive pot with lid & flat wooden spoon in a matte black rigid box with gold inner tray, branded gold ribbon & greeting card.',
+    descId: '1× Madu Merah 280g, 1× Madu Hitam 280g, pot keramik sarang lebah putih bertutup & sendok kayu pipih dalam kotak hitam matte dengan tray emas, pita emas berlogo & kartu ucapan.'
   },
   {
-    id: 'h-grand', name: 'The Grand Feast', price: 2299000,
-    imgs: ['h-royal.jpg', 'h-royal-1.jpg', 'h-royal-2.jpg'],
-    badge_en: 'Executive', badge_id: 'Eksekutif',
-    summary_en: 'Family & corporate centerpiece: 2× wild honey (Red & Black), 3× artisan cookies, server jar & dipper.',
-    summary_id: 'Hampers keluarga/korporat: 2× madu liar (Merah & Hitam), 3× kue kering artisan, jar & dipper.'
+    id: 'grand-feast',
+    badge: 'Executive',
+    badgeId: 'Eksekutif',
+    name: 'The Grand Feast',
+    nameId: 'The Grand Feast',
+    price: 2299000,
+    images: ['h-grand-feast-3.jpg', 'h-grand-feast-2.jpg'],
+    desc: '1× Red Honey 280g, 1× Black Honey 280g, 2× cookie jars (Kastengels & Nastar), 1× whole almond jar & glass honey server jar with wooden lid & dipper in a matte black rigid box with gold inner tray, branded gold ribbon & greeting card.',
+    descId: '1× Madu Merah 280g, 1× Madu Hitam 280g, 2× toples kue (Kastengels & Nastar), 1× toples kacang almond utuh & botol saji madu kaca bertutup kayu & dipper dalam kotak hitam matte dengan tray emas, pita emas berlogo & kartu ucapan.'
   },
   {
-    id: 'h-legacy', name: 'The Legacy Edition', price: 3199000,
-    imgs: ['h-royal-2.jpg', 'h-royal-1.jpg', 'h-royal.jpg'],
-    badge_en: 'Collector', badge_id: 'Kolektor',
-    summary_en: 'Signature emerald rigid box with 2× smoked glassware, 2× wild honey, 2× artisan cookies, server jar & dipper.',
-    summary_id: 'Kotak zamrud eksklusif dengan 2× gelas smoked, 2× madu hutan, 2× kue artisan, jar & dipper.'
+    id: 'legacy',
+    badge: 'Collector',
+    badgeId: 'Kolektor',
+    name: 'The Legacy Edition',
+    nameId: 'The Legacy Edition',
+    price: 3199000, // Adjust here if you decide on a new price
+    images: ['h-legacy-1.jpg', 'h-legacy-2.jpg', 'h-grand-feast-1.jpg'],
+    desc: '2× smoked glass cups & 2× matching saucers, 1× Red Honey 280g, 1× Black Honey 280g, 2× cookie jars (Kastengels & Nastar) & glass honey server jar with wooden lid & dipper in a matte black rigid box with gold inner tray, branded gold ribbon & greeting card.',
+    descId: '2× cangkir kaca smoked & 2× tatakan serasi, 1× Madu Merah 280g, 1× Madu Hitam 280g, 2× toples kue (Kastengels & Nastar) & botol saji madu kaca bertutup kayu & dipper dalam kotak hitam matte dengan tray emas, pita emas berlogo & kartu ucapan.'
   }
 ];
 
