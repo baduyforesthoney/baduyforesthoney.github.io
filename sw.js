@@ -4,8 +4,8 @@ const CACHE_NAME = 'bfh-shell-v15.0';
 const CORE_ASSETS = [
   './',
   './index.html',
-  './app.js',
-  './manifest.json',
+  './app.js?v=15.0',
+  './manifest.json?v=15',
   './logo.png?v=15'
 ];
 
