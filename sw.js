@@ -15,7 +15,7 @@ self.addEventListener('install', (event) => {
       await Promise.allSettled(
         CORE_ASSETS.map((url) =>
           fetch(url, { cache: 'reload' }).then((res) => {
-            if (res && res.ok) return cache.put(url, res);
+            if (res && res.status === 200) return cache.put(url, res);
           })
         )
       );
@@ -49,13 +49,21 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          if (res && res.ok) {
+          if (res && res.status === 200) {
             const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
           }
           return res;
         })
-        .catch(() => caches.match(req).then((hit) => hit || caches.match('./index.html')))
+        .catch(() =>
+          caches.match(req).then((hit) => {
+            if (hit) return hit;
+            if (req.mode === 'navigate' || url.pathname.endsWith('.html')) {
+              return caches.match('./index.html').then((shell) => shell || Response.error());
+            }
+            return Response.error();
+          })
+        )
     );
     return;
   }
@@ -65,13 +73,13 @@ self.addEventListener('fetch', (event) => {
     caches.match(req).then((cached) => {
       const fresh = fetch(req)
         .then((res) => {
-          if (res && res.ok) {
+          if (res && res.status === 200) {
             const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
           }
           return res;
         })
-        .catch(() => cached);
+        .catch(() => cached || Response.error());
       return cached || fresh;
     })
   );
@@ -86,9 +94,13 @@ self.addEventListener('notificationclick', (event) => {
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
       for (const client of clients) {
-        if ('focus' in client) {
-          if (typeof client.navigate === 'function') client.navigate(targetUrl).catch(() => {});
-          return client.focus();
+        if (client.url.startsWith(self.registration.scope) && 'focus' in client) {
+          return client.focus().then((focused) => {
+            const c = focused || client;
+            if (rawUrl !== './' && c.url !== targetUrl && typeof c.navigate === 'function') {
+              return c.navigate(targetUrl).catch(() => {});
+            }
+          });
         }
       }
       if (self.clients.openWindow) return self.clients.openWindow(targetUrl);
