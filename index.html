@@ -54,7 +54,7 @@
 
   <style>
     html {
-      scroll-padding-top: 76px;
+      scroll-padding-top: calc(76px + env(safe-area-inset-top, 0px));
     }
     .shadow-xs {
       box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
@@ -78,6 +78,20 @@
     }
     .pt-safe {
       padding-top: env(safe-area-inset-top, 0px);
+    }
+    /* Stack safe-area insets on top of base padding with ID specificity */
+    #app-header.pt-safe {
+      padding-top: calc(0.625rem + env(safe-area-inset-top, 0px));
+    }
+    #bf-nudge-root {
+      top: calc(0.75rem + env(safe-area-inset-top, 0px));
+    }
+    #app-header ~ main {
+      padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+    }
+    #detail-modal-body.pb-safe,
+    #bag-modal-body.pb-safe {
+      padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
     }
 
     /* Creative Reminder Banner (top drop-in like Gojek / Shopee notifications) */
@@ -197,7 +211,7 @@
 <body class="bg-[#F6F5F1] text-stone-900 font-sans antialiased min-h-screen">
 
   <!-- Top drop-in mount for creative reminder pop-ups (powered by app.js) -->
-  <div id="bf-nudge-root" class="fixed top-3 inset-x-0 z-50 px-3 pointer-events-none max-w-md mx-auto"></div>
+  <div id="bf-nudge-root" class="fixed inset-x-0 z-50 px-3 pointer-events-none max-w-md mx-auto"></div>
 
   <div class="max-w-md mx-auto min-h-screen flex flex-col relative">
 
