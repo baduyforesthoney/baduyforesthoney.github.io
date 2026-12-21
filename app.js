@@ -1,5 +1,3 @@
-
-
 // ---------------- CONFIG (Update APPS_SCRIPT_URL if you made a New deployment) ----------------
 const CONFIG = {
   APP_VERSION: '15.0',
@@ -100,8 +98,6 @@ const PRODUCTS = [
     desc_id: 'Ukuran paling hemat 1,3kg Madu Hitam Baduy murni.'
   }
 ];
-
-
 
 const HAMPERS = [
   {
@@ -306,6 +302,9 @@ function defaultState() {
 let state = loadState();
 let _nudgeTimer = null;
 let _nudgeHideTimer = null;
+let _currentNudgeAction = null;
+let _gisLoaded = false;
+let _lastActivitySyncMs = 0;
 
 function loadState() {
   const base = defaultState();
@@ -408,6 +407,17 @@ function safeImgFallback(el) {
   el.onerror = null;
   el.src = CONFIG.LOGO_SRC;
 }
+function avatarImgFallback(el) {
+  const fallback = document.createElement('div');
+  const sizeCls = el.dataset.size || 'w-14 h-14';
+  fallback.className = `${sizeCls} rounded-full bg-forest text-white font-serif font-bold text-lg flex items-center justify-center shrink-0`;
+  fallback.textContent = el.dataset.initials || 'BF';
+  el.replaceWith(fallback);
+}
+function setHamperHeroImg(src) {
+  const hero = document.getElementById('hamper-hero-img');
+  if (hero && src) hero.src = src;
+}
 function showToast(msg, tone = 'forest') {
   const old = document.getElementById('bf-toast');
   if (old) old.remove();
@@ -426,6 +436,13 @@ function showToast(msg, tone = 'forest') {
 function openWaLink(message) {
   const url = `https://wa.me/${CONFIG.WA_NUMBER}?text=${encodeURIComponent(message)}`;
   window.open(url, '_blank', 'noopener,noreferrer');
+}
+function sendWaVerifyToOwner() {
+  if (!state.profile.waVerifyCode) return;
+  openWaLink(`${state.profile.waVerifyCode} - please verify my WhatsApp number for Baduy Forest Honey (${state.member.cardNo || 'Member'})`);
+}
+function askHelpOnOrder(orderId) {
+  openWaLink(`Halo Baduy Forest Honey, saya ingin tanya status pesanan ${orderId}.`);
 }
 
 // ---------------- APPS SCRIPT API CLIENT (CORS-safe text/plain POST) ----------------
@@ -488,7 +505,8 @@ async function syncFromCloud(silent = true) {
       state.myPromos = data.myPromos;
       // Clear activePromo if server says it was already used/deactivated
       if (state.activePromo) {
-        const stillValid = data.myPromos.some((p) => p.code.toUpperCase() === state.activePromo.code.toUpperCase());
+        const activeCode = String(state.activePromo.code || '').toUpperCase();
+        const stillValid = data.myPromos.some((p) => p && String(p.code || '').toUpperCase() === activeCode);
         if (!stillValid) state.activePromo = null;
       }
     }
@@ -668,7 +686,7 @@ function closeBagModal() {
   document.body.style.overflow = '';
 }
 
-// ---------------- SHOP VIEW (Fixes duplicate 🔬 & shows Black 140g = Rp 55.000) ----------------
+// ---------------- SHOP VIEW (Single 🔬 & shows Black 140g = Rp 55.000) ----------------
 function ensureTrustBanner() {
   const grid = document.getElementById('product-grid');
   if (!grid) return;
@@ -681,7 +699,6 @@ function ensureTrustBanner() {
     banner.className = 'w-full rounded-2xl border border-stone-200 bg-white px-3 py-2.5 flex items-center gap-2.5 shadow-xs text-left active:scale-[0.99] transition';
     grid.parentNode.insertBefore(banner, grid);
   }
-  // Single microscope icon inside circle; NO duplicate emoji in heading!
   banner.innerHTML = `
     <span class="w-9 h-9 rounded-full bg-emerald-50 flex items-center justify-center text-base shrink-0" aria-hidden="true">🔬</span>
     <span class="min-w-0 flex-1">
@@ -723,9 +740,9 @@ function renderShop() {
       </div>
     `;
     return;
-}
+  }
 
- grid.innerHTML = items.map((p) => {
+  grid.innerHTML = items.map((p) => {
     const nectar = state.lang === 'id' ? p.nectar_id : p.nectar_en;
     const typeLabel = p.type === 'red' ? (state.lang === 'id' ? 'Merah' : 'Red') : (state.lang === 'id' ? 'Hitam' : 'Black');
     const packLabel = p.pack === 'glass' ? (state.lang === 'id' ? 'Kaca' : 'Glass') : 'PET';
@@ -836,25 +853,31 @@ function renderHampers() {
     </div>
   `;
 
-  const cards = HAMPERS.map((h) => `
-    <article class="rounded-2xl border border-stone-200 bg-white overflow-hidden shadow-xs">
-      <div onclick="openHamperModal('${h.id}')" class="relative aspect-[16/10] bg-stone-100 cursor-pointer overflow-hidden">
-        <img src="${h.imgs[0]}" alt="${esc(h.name)}" loading="lazy" onerror="safeImgFallback(this)" class="w-full h-full object-cover" />
-        <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-forest/90 text-white text-[10px] font-bold">${esc(state.lang === 'id' ? h.badge_id : h.badge_en)}</span>
-      </div>
-      <div class="p-3 space-y-2">
-        <div class="flex items-start justify-between gap-2">
-          <h3 onclick="openHamperModal('${h.id}')" class="font-serif text-xl font-semibold text-stone-900 leading-tight cursor-pointer">${esc(h.name)}</h3>
-          <span class="text-xs font-bold text-forest shrink-0">${formatRp(h.price)}</span>
+  const cards = HAMPERS.map((h) => {
+    const title = state.lang === 'id' ? (h.nameId || h.name) : h.name;
+    const badge = state.lang === 'id' ? (h.badgeId || h.badge) : h.badge;
+    const desc = state.lang === 'id' ? (h.descId || h.desc) : h.desc;
+    const hero = (h.images && h.images[0]) || CONFIG.LOGO_SRC;
+    return `
+      <article class="rounded-2xl border border-stone-200 bg-white overflow-hidden shadow-xs">
+        <div onclick="openHamperModal('${h.id}')" class="relative aspect-[16/10] bg-stone-100 cursor-pointer overflow-hidden">
+          <img src="${esc(hero)}" alt="${esc(title)}" loading="lazy" onerror="safeImgFallback(this)" class="w-full h-full object-cover" />
+          <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-forest/90 text-white text-[10px] font-bold">${esc(badge)}</span>
         </div>
-        <p class="text-[11px] text-stone-600">${esc(state.lang === 'id' ? h.summary_id : h.summary_en)}</p>
-        <button type="button" onclick="addHamperToBag('${h.id}')"
-          class="w-full py-2 rounded-full bg-forest text-white text-xs font-semibold active:scale-[0.99] transition">
-          ${state.lang === 'id' ? 'Tambah ke Keranjang' : 'Add Hamper to Bag'}
-        </button>
-      </div>
-    </article>
-  `).join('');
+        <div class="p-3 space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <h3 onclick="openHamperModal('${h.id}')" class="font-serif text-xl font-semibold text-stone-900 leading-tight cursor-pointer">${esc(title)}</h3>
+            <span class="text-xs font-bold text-forest shrink-0">${formatRp(h.price)}</span>
+          </div>
+          <p class="text-[11px] text-stone-600">${esc(desc)}</p>
+          <button type="button" onclick="addHamperToBag('${h.id}')"
+            class="w-full py-2 rounded-full bg-forest text-white text-xs font-semibold active:scale-[0.99] transition">
+            ${state.lang === 'id' ? 'Tambah ke Keranjang' : 'Add Hamper to Bag'}
+          </button>
+        </div>
+      </article>
+    `;
+  }).join('');
 
   list.innerHTML = customCard + cards;
 }
@@ -862,21 +885,24 @@ function renderHampers() {
 function openHamperModal(id) {
   const h = HAMPERS.find((x) => x.id === id);
   if (!h) return;
-  const thumbs = h.imgs.length > 1
-    ? `<div class="flex gap-2 overflow-x-auto no-scrollbar">${h.imgs.map((im) => `<img src="${im}" onerror="safeImgFallback(this)" class="w-16 h-16 rounded-xl object-cover border border-stone-200 shrink-0 cursor-pointer" onclick="document.getElementById('hamper-hero-img').src='${im}'" />`).join('')}</div>`
+  const title = state.lang === 'id' ? (h.nameId || h.name) : h.name;
+  const desc = state.lang === 'id' ? (h.descId || h.desc) : h.desc;
+  const images = Array.isArray(h.images) && h.images.length ? h.images : [CONFIG.LOGO_SRC];
+  const thumbs = images.length > 1
+    ? `<div class="flex gap-2 overflow-x-auto no-scrollbar">${images.map((im) => `<img src="${esc(im)}" data-src="${esc(im)}" onerror="safeImgFallback(this)" class="w-16 h-16 rounded-xl object-cover border border-stone-200 shrink-0 cursor-pointer" onclick="setHamperHeroImg(this.dataset.src)" />`).join('')}</div>`
     : '';
   openDetailModal(`
     <div class="space-y-3">
       <div class="relative rounded-2xl overflow-hidden bg-stone-100 aspect-[4/3]">
-        <img id="hamper-hero-img" src="${h.imgs[0]}" alt="${esc(h.name)}" onerror="safeImgFallback(this)" class="w-full h-full object-cover" />
+        <img id="hamper-hero-img" src="${esc(images[0])}" alt="${esc(title)}" onerror="safeImgFallback(this)" class="w-full h-full object-cover" />
         <button type="button" onclick="closeDetailModal()" class="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-black/55 text-white text-xs font-bold">✕</button>
       </div>
       ${thumbs}
       <div class="flex items-start justify-between gap-2">
-        <h2 class="font-serif text-2xl font-semibold text-stone-900">${esc(h.name)}</h2>
+        <h2 class="font-serif text-2xl font-semibold text-stone-900">${esc(title)}</h2>
         <span class="text-sm font-bold text-forest shrink-0">${formatRp(h.price)}</span>
       </div>
-      <p class="text-xs text-stone-600 leading-relaxed">${esc(state.lang === 'id' ? h.summary_id : h.summary_en)}</p>
+      <p class="text-xs text-stone-600 leading-relaxed">${esc(desc)}</p>
       <p class="text-[11px] text-stone-500">${state.lang === 'id' ? 'Bisa dijadwalkan tanggal kirim saat checkout (cocok untuk ulang tahun, Lebaran & kado kantor).' : 'Tip: You can pick a scheduled delivery date right inside checkout for birthdays & corporate gifting.'}</p>
       <button type="button" onclick="addHamperToBag('${h.id}'); closeDetailModal();"
         class="w-full py-2.5 rounded-full bg-forest text-white text-xs font-semibold">
@@ -902,11 +928,11 @@ function openCustomBoxModal() {
       <div class="space-y-1.5">
         <label class="text-[11px] font-semibold text-stone-700">${state.lang === 'id' ? 'Pilih Model Kotak' : 'Box Style'}</label>
         <div class="grid grid-cols-2 gap-2">
-          <button type="button" onclick="state.customBox.style='matte'; openCustomBoxModal();"
+          <button type="button" onclick="state.customBox.style='matte'; saveState(); openCustomBoxModal();"
             class="p-2.5 rounded-xl border text-left text-xs ${cb.style === 'matte' ? 'border-forest bg-emerald-50 font-semibold' : 'border-stone-200 bg-white'}">
             <div>Matte Black</div><div class="text-[10px] text-stone-500">Rp 225.000</div>
           </button>
-          <button type="button" onclick="state.customBox.style='ivory'; openCustomBoxModal();"
+          <button type="button" onclick="state.customBox.style='ivory'; saveState(); openCustomBoxModal();"
             class="p-2.5 rounded-xl border text-left text-xs ${cb.style === 'ivory' ? 'border-forest bg-emerald-50 font-semibold' : 'border-stone-200 bg-white'}">
             <div>Embossed Ivory</div><div class="text-[10px] text-stone-500">Rp 250.000</div>
           </button>
@@ -915,20 +941,20 @@ function openCustomBoxModal() {
       <div class="grid grid-cols-2 gap-2">
         <div>
           <label class="block text-[11px] font-semibold text-stone-700 mb-1">${state.lang === 'id' ? 'Toples 1' : 'Jar 1'}</label>
-          <select onchange="state.customBox.jar1=this.value" class="w-full rounded-xl border border-stone-200 bg-white px-2.5 py-2 text-xs">
+          <select onchange="state.customBox.jar1=this.value; saveState();" class="w-full rounded-xl border border-stone-200 bg-white px-2.5 py-2 text-xs">
             ${jarOpts.map((j) => `<option value="${j.id}" ${cb.jar1 === j.id ? 'selected' : ''}>${j.label}</option>`).join('')}
           </select>
         </div>
         <div>
           <label class="block text-[11px] font-semibold text-stone-700 mb-1">${state.lang === 'id' ? 'Toples 2' : 'Jar 2'}</label>
-          <select onchange="state.customBox.jar2=this.value" class="w-full rounded-xl border border-stone-200 bg-white px-2.5 py-2 text-xs">
+          <select onchange="state.customBox.jar2=this.value; saveState();" class="w-full rounded-xl border border-stone-200 bg-white px-2.5 py-2 text-xs">
             ${jarOpts.map((j) => `<option value="${j.id}" ${cb.jar2 === j.id ? 'selected' : ''}>${j.label}</option>`).join('')}
           </select>
         </div>
       </div>
       <div>
         <label class="block text-[11px] font-semibold text-stone-700 mb-1">${state.lang === 'id' ? 'Pesan Kartu Ucapan (Opsional)' : 'Greeting Card Note (Optional)'}</label>
-        <input type="text" value="${esc(cb.note)}" oninput="state.customBox.note=this.value"
+        <input type="text" value="${esc(cb.note)}" oninput="state.customBox.note=this.value; saveState();"
           placeholder="${state.lang === 'id' ? 'Cth: Selamat ulang tahun...' : 'e.g. Happy Birthday!'}"
           class="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs" />
       </div>
@@ -938,7 +964,8 @@ function openCustomBoxModal() {
       </button>
     </div>
   `);
-                                                            }
+}
+
 // ---------------- BAG, ADD-MORE FLOW & DYNAMIC LOCATION-BASED CHECKOUT ----------------
 function updateBagCount() {
   const count = state.bag.reduce((sum, it) => sum + (Number(it.qty) || 0), 0);
@@ -958,16 +985,17 @@ function addProductToBag(id, silent = false) {
   if (!silent) showToast(`+1 ${p.name}`);
 }
 
-function addHamperToBag(id) {
+function addHamperToBag(id, silent = false) {
   const h = HAMPERS.find((x) => x.id === id);
   if (!h) return;
   const key = `h:${h.id}`;
+  const img = (h.images && h.images[0]) || CONFIG.LOGO_SRC;
   const existing = state.bag.find((x) => x.key === key);
   if (existing) existing.qty += 1;
-  else state.bag.push({ key, kind: 'hamper', id: h.id, name: h.name, price: h.price, qty: 1, img: h.imgs[0] });
+  else state.bag.push({ key, kind: 'hamper', id: h.id, name: h.name, price: h.price, qty: 1, img });
   saveState();
   updateBagCount();
-  showToast(`+1 ${h.name}`);
+  if (!silent) showToast(`+1 ${h.name}`);
 }
 
 function addCustomBoxToBag() {
@@ -976,26 +1004,27 @@ function addCustomBoxToBag() {
   const boxName = cb.style === 'ivory' ? 'Embossed Ivory' : 'Matte Black';
   const j1 = cb.jar1 === 'b280' ? 'Black 280g' : 'Red 280g';
   const j2 = cb.jar2 === 'b280' ? 'Black 280g' : 'Red 280g';
-  const notePart = cb.note.trim() ? ` | Card: ${cb.note.trim()}` : '';
+  const cleanNote = (cb.note || '').trim();
+  const notePart = cleanNote ? ` | Card: ${cleanNote}` : '';
   const name = `Custom Box (${boxName}: ${j1} + ${j2})`;
-  const key = `c:${cb.style}:${cb.jar1}:${cb.jar2}:${cb.note.trim()}`;
+  const key = `c:${cb.style}:${cb.jar1}:${cb.jar2}:${cleanNote}`;
   const existing = state.bag.find((x) => x.key === key);
   if (existing) existing.qty += 1;
   else {
     state.bag.push({
       key, kind: 'hamper', id: 'custom-box', name, price, qty: 1,
-      img: cb.style === 'ivory' ? 'h-ivory-1.jpg' : 'h-duo.jpg', meta: notePart.trim()
+      img: cb.style === 'ivory' ? 'h-duo-ivory-1.jpg' : 'h-duo-black.jpg',
+      meta: notePart.trim()
     });
   }
   saveState();
   updateBagCount();
   closeDetailModal();
-  showToast(`+1 Custom Gift Box`);
+  showToast('+1 Custom Gift Box');
 }
 
-function changeBagQty(key, delta) {
-  const idx = state.bag.findIndex((x) => x.key === key);
-  if (idx < 0) return;
+function changeBagQtyAt(idx, delta) {
+  if (idx < 0 || idx >= state.bag.length) return;
   state.bag[idx].qty += delta;
   if (state.bag[idx].qty <= 0) state.bag.splice(idx, 1);
   saveState();
@@ -1003,11 +1032,22 @@ function changeBagQty(key, delta) {
   renderBagModal();
 }
 
-function removeBagItem(key) {
-  state.bag = state.bag.filter((x) => x.key !== key);
+function removeBagItemAt(idx) {
+  if (idx < 0 || idx >= state.bag.length) return;
+  state.bag.splice(idx, 1);
   saveState();
   updateBagCount();
   renderBagModal();
+}
+
+function changeBagQty(key, delta) {
+  const idx = state.bag.findIndex((x) => x.key === key);
+  if (idx >= 0) changeBagQtyAt(idx, delta);
+}
+
+function removeBagItem(key) {
+  const idx = state.bag.findIndex((x) => x.key === key);
+  if (idx >= 0) removeBagItemAt(idx);
 }
 
 function continueShopping(targetTab) {
@@ -1070,9 +1110,9 @@ function renderBagModal() {
       </div>
     `;
     return;
-                                   }
+  }
 
-   // Prefill checkout fields from verified profile if blank
+  // Prefill checkout fields from verified profile if blank
   const d = state.checkoutDraft;
   if (!d.recipientName && (state.profile.firstName || state.profile.lastName)) {
     d.recipientName = `${state.profile.firstName} ${state.profile.lastName}`.trim();
@@ -1083,18 +1123,18 @@ function renderBagModal() {
 
   const { subtotal, discount, itemsTotal, pct } = getBagTotals();
 
-  const itemsHtml = state.bag.map((it) => `
+  const itemsHtml = state.bag.map((it, idx) => `
     <div class="flex items-center gap-2.5 py-2.5 border-b border-stone-100">
-      <img src="${it.img}" alt="${esc(it.name)}" onerror="safeImgFallback(this)" class="w-12 h-12 rounded-xl object-cover border border-stone-200 shrink-0" />
+      <img src="${esc(it.img)}" alt="${esc(it.name)}" onerror="safeImgFallback(this)" class="w-12 h-12 rounded-xl object-cover border border-stone-200 shrink-0" />
       <div class="min-w-0 flex-1">
         <div class="text-xs font-semibold text-stone-900 truncate">${esc(it.name)}</div>
         <div class="text-[11px] text-stone-500">${formatRp(it.price)}</div>
       </div>
       <div class="flex items-center gap-1 shrink-0">
-        <button type="button" onclick="changeBagQty('${esc(it.key)}', -1)" class="w-6 h-6 rounded-full bg-stone-100 text-stone-800 text-xs font-bold">−</button>
+        <button type="button" onclick="changeBagQtyAt(${idx}, -1)" class="w-6 h-6 rounded-full bg-stone-100 text-stone-800 text-xs font-bold">−</button>
         <span class="w-5 text-center text-xs font-bold">${it.qty}</span>
-        <button type="button" onclick="changeBagQty('${esc(it.key)}', 1)" class="w-6 h-6 rounded-full bg-stone-100 text-stone-800 text-xs font-bold">＋</button>
-        <button type="button" onclick="removeBagItem('${esc(it.key)}')" aria-label="Remove item" class="ml-1 w-6 h-6 rounded-full bg-red-50 text-red-600 text-[10px]">🗑</button>
+        <button type="button" onclick="changeBagQtyAt(${idx}, 1)" class="w-6 h-6 rounded-full bg-stone-100 text-stone-800 text-xs font-bold">＋</button>
+        <button type="button" onclick="removeBagItemAt(${idx})" aria-label="Remove item" class="ml-1 w-6 h-6 rounded-full bg-red-50 text-red-600 text-[10px]">🗑</button>
       </div>
     </div>
   `).join('');
@@ -1109,8 +1149,8 @@ function renderBagModal() {
   }).join('');
 
   const personalPromoChip = (!state.activePromo && state.myPromos.length)
-    ? `<div class="flex flex-wrap gap-1.5 pt-1">${state.myPromos.map((mp) => `
-        <button type="button" onclick="state.activePromo={code:'${esc(mp.code)}',discount:${mp.discount},freeShipping:${Boolean(mp.freeShipping)},source:'${esc(mp.source)}'}; saveState(); renderBagModal();"
+    ? `<div class="flex flex-wrap gap-1.5 pt-1">${state.myPromos.map((mp, idx) => `
+        <button type="button" onclick="applyPersonalPromo(${idx}, false)"
           class="px-2.5 py-1 rounded-full bg-emerald-50 border border-forest/30 text-[10px] font-semibold text-forest">
           Tap to use: ${esc(mp.code)} (${mp.discount}% OFF)
         </button>`).join('')}
@@ -1169,34 +1209,34 @@ function renderBagModal() {
       <!-- Delivery Details Form -->
       <div class="space-y-2.5">
         <h3 class="text-xs font-bold uppercase tracking-wider text-stone-500">${esc(t('delivery_details'))}</h3>
-        <input type="text" value="${esc(d.recipientName)}" oninput="state.checkoutDraft.recipientName=this.value" placeholder="${esc(t('full_name'))}"
+        <input type="text" value="${esc(d.recipientName)}" oninput="state.checkoutDraft.recipientName=this.value; saveState();" placeholder="${esc(t('full_name'))}"
           class="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs" />
-        <input type="tel" value="${esc(d.recipientPhone)}" oninput="state.checkoutDraft.recipientPhone=this.value" placeholder="${esc(t('phone_ph'))}"
+        <input type="tel" value="${esc(d.recipientPhone)}" oninput="state.checkoutDraft.recipientPhone=this.value; saveState();" placeholder="${esc(t('phone_ph'))}"
           class="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs" />
-        <input type="email" value="${esc(d.email)}" oninput="state.checkoutDraft.email=this.value" placeholder="${esc(t('email_ph'))}"
+        <input type="email" value="${esc(d.email)}" oninput="state.checkoutDraft.email=this.value; saveState();" placeholder="${esc(t('email_ph'))}"
           class="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs" />
-        <textarea rows="2" oninput="state.checkoutDraft.address=this.value" placeholder="${esc(t('address_ph'))}"
+        <textarea rows="2" oninput="state.checkoutDraft.address=this.value; saveState();" placeholder="${esc(t('address_ph'))}"
           class="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs">${esc(d.address)}</textarea>
         <div class="grid grid-cols-2 gap-2">
           <div>
             <label class="block text-[10px] font-semibold text-stone-500 mb-0.5">${esc(t('courier'))}</label>
-            <select onchange="state.checkoutDraft.courier=this.value" class="w-full rounded-xl border border-stone-200 bg-white px-2.5 py-2 text-xs">
+            <select onchange="state.checkoutDraft.courier=this.value; saveState();" class="w-full rounded-xl border border-stone-200 bg-white px-2.5 py-2 text-xs">
               ${COURIER_OPTIONS.map((c) => `<option value="${esc(c)}" ${d.courier === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}
             </select>
           </div>
           <div>
             <label class="block text-[10px] font-semibold text-stone-500 mb-0.5">${esc(t('payment'))}</label>
-            <select onchange="state.checkoutDraft.payment=this.value" class="w-full rounded-xl border border-stone-200 bg-white px-2.5 py-2 text-xs">
+            <select onchange="state.checkoutDraft.payment=this.value; saveState();" class="w-full rounded-xl border border-stone-200 bg-white px-2.5 py-2 text-xs">
               ${PAYMENT_OPTIONS.map((p) => `<option value="${esc(p)}" ${d.payment === p ? 'selected' : ''}>${esc(p)}</option>`).join('')}
             </select>
           </div>
         </div>
         <div>
           <label class="block text-[10px] font-semibold text-stone-500 mb-0.5">${esc(t('schedule_opt'))}</label>
-          <input type="date" value="${esc(d.scheduledDate)}" onchange="state.checkoutDraft.scheduledDate=this.value"
+          <input type="date" value="${esc(d.scheduledDate)}" onchange="state.checkoutDraft.scheduledDate=this.value; saveState();"
             class="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs" />
         </div>
-        <input type="text" value="${esc(d.note)}" oninput="state.checkoutDraft.note=this.value" placeholder="${esc(t('note_opt'))}"
+        <input type="text" value="${esc(d.note)}" oninput="state.checkoutDraft.note=this.value; saveState();" placeholder="${esc(t('note_opt'))}"
           class="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs" />
       </div>
 
@@ -1206,7 +1246,7 @@ function renderBagModal() {
       </button>
     </div>
   `;
-                            }
+}
 
 async function submitOrder() {
   const d = state.checkoutDraft;
@@ -1219,10 +1259,12 @@ async function submitOrder() {
   const btn = document.getElementById('submit-order-btn');
   if (btn) { btn.disabled = true; btn.textContent = state.lang === 'id' ? 'Menyimpan pesanan...' : 'Submitting order...'; }
 
+  const scheduledDate = (d.scheduledDate || '').trim();
+  const noteText = (d.note || '').trim();
   const { subtotal, discount, itemsTotal } = getBagTotals();
   const orderId = 'BF-' + Math.floor(100000 + Math.random() * 900000);
-  const schedTag = d.scheduledDate ? ` [Scheduled: ${d.scheduledDate}]` : '';
-  const itemsText = state.bag.map((it) => `${it.qty}× ${it.name}${it.meta ? ' ' + it.meta : ''}`).join(', ') + (d.note.trim() ? ` | Note: ${d.note.trim()}` : '') + schedTag;
+  const schedTag = scheduledDate ? ` [Scheduled: ${scheduledDate}]` : '';
+  const itemsText = state.bag.map((it) => `${it.qty}× ${it.name}${it.meta ? ' ' + it.meta : ''}`).join(', ') + (noteText ? ` | Note: ${noteText}` : '') + schedTag;
 
   const orderPayload = {
     id: orderId,
@@ -1250,7 +1292,9 @@ async function submitOrder() {
     if (res && res.ok) {
       finalPromo = res.promoApplied || '';
       finalDiscount = Number(res.discountAmount) || 0;
-      finalTotal = Number(res.total) || Math.max(0, subtotal - finalDiscount);
+      finalTotal = (res.total !== undefined && res.total !== null && res.total !== '')
+        ? Number(res.total)
+        : Math.max(0, subtotal - finalDiscount);
     } else {
       localPending = true;
     }
@@ -1270,7 +1314,7 @@ async function submitOrder() {
     status: 'placed',
     statusNote: 'Awaiting shipping confirmation & payment via WhatsApp',
     timeline: { placedAt: ts, paidAt: '', preparingAt: '', otwAt: '', deliveredAt: '', canceledAt: '' },
-    scheduledDate: d.scheduledDate || '',
+    scheduledDate,
     localPending
   });
 
@@ -1279,7 +1323,8 @@ async function submitOrder() {
   if (!state.profile.address) state.profile.address = orderPayload.address;
   if (!state.profile.email && orderPayload.customerEmail) state.profile.email = orderPayload.customerEmail;
   if (finalPromo) {
-    state.myPromos = state.myPromos.filter((p) => p.code.toUpperCase() !== finalPromo.toUpperCase());
+    const usedCode = String(finalPromo).toUpperCase();
+    state.myPromos = state.myPromos.filter((p) => p && String(p.code || '').toUpperCase() !== usedCode);
     state.activePromo = null;
   }
   state.bag = [];
@@ -1291,25 +1336,25 @@ async function submitOrder() {
 
   // Open WhatsApp to confirm real shipping fee based on buyer's exact address
   const waMsg = [
-    `Halo Baduy Forest Honey! 🍯`,
+    'Halo Baduy Forest Honey! 🍯',
     `Order ID: *${orderId}*`,
     `Name: ${orderPayload.recipientName}`,
     `Phone: ${orderPayload.recipientPhone}`,
     `Address: ${orderPayload.address}`,
-    d.scheduledDate ? `Scheduled Delivery: ${d.scheduledDate}` : '',
+    scheduledDate ? `Scheduled Delivery: ${scheduledDate}` : '',
     `Items: ${orderPayload.items}`,
     `Courier: ${orderPayload.courier}`,
     `Payment: ${orderPayload.payment}`,
     `Subtotal: ${formatRp(subtotal)}`,
     finalPromo ? `Promo (${finalPromo}): −${formatRp(finalDiscount)}` : '',
     `Items Total (excl. shipping): *${formatRp(finalTotal)}*`,
-    ``,
-    `Please confirm the *actual shipping fee* to my address before I transfer. Thank you! 🙏`
+    '',
+    'Please confirm the *actual shipping fee* to my address before I transfer. Thank you! 🙏'
   ].filter(Boolean).join('\n');
 
   openWaLink(waMsg);
   showToast(state.lang === 'id' ? `Pesanan ${orderId} dibuat!` : `Order ${orderId} placed!`);
-  state.activityTab = d.scheduledDate ? 'scheduled' : 'ongoing';
+  state.activityTab = scheduledDate ? 'scheduled' : 'ongoing';
   switchTab('activity');
 }
 
@@ -1392,7 +1437,7 @@ function pickContextualNudge(forceKind) {
       else kind = 'evening';
       if (state.orders.length > 0 && Math.random() < 0.25) kind = 'recycle';
     }
-      }
+  }
 
   const list = (NUDGE_TEMPLATES[kind] && NUDGE_TEMPLATES[kind][lang]) || NUDGE_TEMPLATES.morning.en;
   const tpl = list[Math.floor(Math.random() * list.length)];
@@ -1417,7 +1462,6 @@ function pickContextualNudge(forceKind) {
   };
 }
 
-let _currentNudgeAction = null;
 function showCreativeNudge(forceKind = null, bypassCooldown = false) {
   if (!bypassCooldown && !state.settings.remindersEnabled) return;
   if (!bypassCooldown && (Date.now() - (state.settings.lastNudgeAt || 0)) < CONFIG.NUDGE_COOLDOWN_MS) return;
@@ -1519,12 +1563,13 @@ function getInitials(name) {
 
 function renderAvatarHtml(sizeCls = 'w-14 h-14') {
   const name = getProfileDisplayName();
+  const initials = getInitials(name);
   if (state.profile.avatar) {
     return `<img src="${esc(state.profile.avatar)}" alt="${esc(name)}"
-      onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'${sizeCls} rounded-full bg-forest text-white font-serif font-bold text-lg flex items-center justify-center shrink-0',textContent:'${esc(getInitials(name))}'}))"
+      data-initials="${esc(initials)}" data-size="${esc(sizeCls)}" onerror="avatarImgFallback(this)"
       class="${sizeCls} rounded-full object-cover border border-stone-200 bg-stone-100 shrink-0" />`;
   }
-  return `<div class="${sizeCls} rounded-full bg-forest text-white font-serif font-bold text-lg flex items-center justify-center shrink-0">${esc(getInitials(name))}</div>`;
+  return `<div class="${sizeCls} rounded-full bg-forest text-white font-serif font-bold text-lg flex items-center justify-center shrink-0">${esc(initials)}</div>`;
 }
 
 function generateCardNo() {
@@ -1539,6 +1584,10 @@ function copyText(text, okMsg = 'Copied!') {
   } else {
     fallbackCopy(text, okMsg);
   }
+}
+function copyFromEl(el, okMsg = 'Copied!') {
+  const val = el?.dataset?.copy || '';
+  if (val) copyText(val, okMsg);
 }
 function fallbackCopy(text, okMsg) {
   try {
@@ -1622,7 +1671,7 @@ function renderClub() {
   const pct = Math.min(100, pts);
   const remaining = Math.max(0, 100 - pts);
 
-  // Digital Membership Card (fixed logo.png?v=15, no fake VIP 20% badge)
+  // Digital Membership Card (logo.png?v=15, no fake VIP 20% badge)
   const cardHtml = `
     <div class="rounded-3xl p-5 text-white shadow-lg border border-amber-300/40 relative overflow-hidden"
       style="background: radial-gradient(circle at top right, #295941, #132B1F 65%, #0D1F16);">
@@ -1688,7 +1737,7 @@ function renderClub() {
     : '';
 
   // Task 1 — Welcome 10% OFF (NO free delivery)
-  const welcomeIssued = state.myPromos.some((p) => p.source === 'welcome');
+  const welcomeIssued = state.myPromos.some((p) => p && p.source === 'welcome');
   const welcomeTaskHtml = `
     <div class="rounded-2xl border border-stone-200 bg-white p-4 space-y-3 shadow-xs">
       <div class="flex items-start justify-between gap-2">
@@ -1812,13 +1861,22 @@ function copyPersonalPromo(idx) {
   if (mp) copyText(mp.code, `Copied ${mp.code}`);
 }
 
-function applyPersonalPromo(idx) {
+function applyPersonalPromo(idx, shouldOpenBag = true) {
   const mp = state.myPromos[idx];
   if (!mp) return;
-  state.activePromo = { code: mp.code, discount: mp.discount, freeShipping: Boolean(mp.freeShipping), source: mp.source || '' };
+  state.activePromo = {
+    code: mp.code,
+    discount: mp.discount,
+    freeShipping: Boolean(mp.freeShipping),
+    source: mp.source || ''
+  };
   saveState();
-  showToast(`✓ ${mp.code} (${mp.discount}% OFF) ready in Bag!`);
-  openBagModal();
+  if (shouldOpenBag) {
+    showToast(`✓ ${mp.code} (${mp.discount}% OFF) ready in Bag!`);
+    openBagModal();
+  } else {
+    renderBagModal();
+  }
 }
 
 async function joinApiaryClub() {
@@ -1838,8 +1896,8 @@ async function joinApiaryClub() {
 function shareMemberCardToWa() {
   const name = getProfileDisplayName();
   openWaLink([
-    `Halo Baduy Forest Honey! 🍯`,
-    `My Apiary Club Membership Card:`,
+    'Halo Baduy Forest Honey! 🍯',
+    'My Apiary Club Membership Card:',
     `Name: ${name}`,
     `Card No: *${state.member.cardNo}*`,
     `Joined: ${state.member.joinedDate || todayDateShort()}`
@@ -1854,8 +1912,9 @@ async function claimWelcomePromo() {
   try {
     const res = await apiPost({ action: 'claimWelcomePromo', ...getIdentifiers() });
     if (!res || !res.ok) throw new Error(res?.error || 'Could not claim promo.');
-    if (res.promo) {
-      const exists = state.myPromos.some((p) => p.code.toUpperCase() === res.promo.code.toUpperCase());
+    if (res.promo && res.promo.code) {
+      const targetCode = String(res.promo.code).toUpperCase();
+      const exists = state.myPromos.some((p) => p && String(p.code || '').toUpperCase() === targetCode);
       if (!exists) state.myPromos.unshift(res.promo);
       state.activePromo = res.promo;
       saveState();
@@ -1907,14 +1966,14 @@ async function submitRecycleClaim() {
   renderClub();
 
   openWaLink([
-    `Halo Baduy Forest Honey! ♻️`,
+    'Halo Baduy Forest Honey! ♻️',
     `Bottle Recycling Claim: *${claimId}*`,
     `Member: ${claim.memberName} (${claim.cardNo})`,
     `Counts: 900g×${claim.g900}, 460g×${claim.g460}, 280g×${claim.g280}, PET×${claim.pet}`,
     `Total Points: *${pts} pts*`,
     `Selected Free Jar: *${claim.reward}* (+ 20% OFF promo upon approval)`,
-    ``,
-    `Attached below is my photo proof of the rinsed clean bottles! 🙏`
+    '',
+    'Attached below is my photo proof of the rinsed clean bottles! 🙏'
   ].join('\n'));
 }
 
@@ -2281,7 +2340,7 @@ function openWaVerifyModal() {
     ? `<div class="rounded-2xl bg-emerald-50 border border-forest/20 p-3 text-center space-y-2">
         <div class="text-[10px] font-bold uppercase text-forest">${isId ? 'Kode Handshake Kamu' : 'Your Handshake Code'}</div>
         <div class="font-mono text-lg font-bold text-stone-900">${esc(state.profile.waVerifyCode)}</div>
-        <button type="button" onclick="openWaLink('${esc(state.profile.waVerifyCode)} - please verify my WhatsApp number for Baduy Forest Honey (${esc(state.member.cardNo || 'Member')})')"
+        <button type="button" onclick="sendWaVerifyToOwner()"
           class="w-full py-2 rounded-full bg-forest text-white text-xs font-bold">${isId ? 'Kirim Kode ke WhatsApp Kami →' : 'Send Code to Our WhatsApp →'}</button>
         <button type="button" onclick="syncFromCloud(false).then(()=>{if(state.profile.phoneVerified) closeDetailModal();})"
           class="w-full py-2 rounded-full border border-stone-200 bg-white text-[11px] font-semibold text-stone-700">${isId ? 'Sudah Kirim • Cek Status' : 'I Sent It • Check Status'}</button>
@@ -2397,7 +2456,7 @@ function openRestoreAccountModal() {
       <button type="button" onclick="runRestoreAccount()" class="w-full py-2.5 rounded-full bg-forest text-white text-xs font-bold">${isId ? 'Tarik Data Sekarang' : 'Pull My Data'}</button>
     </div>
   `);
-    }
+}
 
 async function runRestoreAccount() {
   const email = (document.getElementById('restore-email')?.value || '').trim().toLowerCase();
@@ -2478,7 +2537,7 @@ function renderActivity() {
           <div class="space-y-1.5">
             ${state.bag.map((it) => `
               <div class="flex items-center gap-2.5 text-xs">
-                <img src="${it.img}" onerror="safeImgFallback(this)" class="w-10 h-10 rounded-lg object-cover border border-stone-200 shrink-0" />
+                <img src="${esc(it.img)}" onerror="safeImgFallback(this)" class="w-10 h-10 rounded-lg object-cover border border-stone-200 shrink-0" />
                 <div class="min-w-0 flex-1 truncate font-medium">${it.qty}× ${esc(it.name)}</div>
                 <div class="font-semibold text-stone-800 shrink-0">${formatRp(it.price * it.qty)}</div>
               </div>
@@ -2498,7 +2557,7 @@ function renderActivity() {
     const showOrders = state.activityFilter !== 'recycling';
     const showRecycle = (state.activityFilter === 'all' || state.activityFilter === 'recycling') && state.activityTab !== 'scheduled';
 
-    let orders = showOrders ? state.orders.filter((o) => {
+    const orders = showOrders ? state.orders.filter((o) => {
       const sched = isOrderScheduled(o);
       const ongoing = isOrderOngoing(o);
       if (state.activityTab === 'ongoing' && !(ongoing && !sched)) return false;
@@ -2511,7 +2570,7 @@ function renderActivity() {
       return true;
     }) : [];
 
-    let recycles = showRecycle ? state.recycleClaims.filter((rc) => {
+    const recycles = showRecycle ? state.recycleClaims.filter((rc) => {
       const approved = String(rc.approvalStatus || '').toLowerCase() === 'approved';
       if (state.activityTab === 'ongoing') return !approved;
       if (state.activityTab === 'history') return approved;
@@ -2582,7 +2641,7 @@ function renderActivity() {
         return `<button type="button" onclick="state.activityFilter='${ch.key}'; saveState(); renderActivity();"
           class="px-3.5 py-1.5 rounded-full text-[11px] font-semibold border whitespace-nowrap transition ${active ? 'bg-forest text-white border-forest' : 'bg-white text-stone-700 border-stone-200'}">${ch.label}</button>`;
       }).join('')}
-      <select onchange="state.activityStatusFilter=this.value; renderActivity();"
+      <select onchange="state.activityStatusFilter=this.value; saveState(); renderActivity();"
         class="px-3 py-1.5 rounded-full text-[11px] font-semibold border border-stone-200 bg-white text-stone-700 shrink-0">
         <option value="all" ${state.activityStatusFilter === 'all' ? 'selected' : ''}>Status ⌄</option>
         <option value="placed" ${state.activityStatusFilter === 'placed' ? 'selected' : ''}>Placed</option>
@@ -2600,7 +2659,7 @@ function renderActivity() {
         <span class="text-base">🧾</span>
         <span class="text-xs font-semibold text-stone-800 truncate">${isId ? 'Ringkasan Belanja & Hemat Promo' : 'Total Spend & Promo Savings'}</span>
       </div>
-      <span class="text-[11px] font-bold text-forest shrink-0">${formatRp(totalDeliveredSpend)}${totalSaved > 0 ? ` • Saved` : ''} ›</span>
+      <span class="text-[11px] font-bold text-forest shrink-0">${formatRp(totalDeliveredSpend)}${totalSaved > 0 ? ' • Saved' : ''} ›</span>
     </button>
 
     <!-- Cards -->
@@ -2707,7 +2766,7 @@ function openOrderTimelineModal(orderId) {
         </div>
       </div>`;
 
-  // Driver / Live Resi card (shows whenever seller fills driverName / driverPlate / resiOrLink in Google Sheet!)
+  // Driver / Live Resi card (shows whenever seller fills driverName / driverPlate / resi in Google Sheet!)
   const hasDriverOrResi = o.driverName || o.driverPlate || o.driverPhone || o.resi;
   const isResiUrl = /^https?:\/\//i.test(String(o.resi || '').trim());
   const driverHtml = hasDriverOrResi
@@ -2725,7 +2784,7 @@ function openOrderTimelineModal(orderId) {
           ? `<a href="${esc(o.resi)}" target="_blank" rel="noopener noreferrer" class="block w-full text-center py-2 rounded-full bg-forest text-white text-xs font-bold">Open Live Courier Tracking →</a>`
           : `<div class="flex items-center justify-between gap-2 rounded-xl bg-white border border-stone-200 px-3 py-2 text-xs">
               <span class="font-mono font-semibold truncate">${esc(o.resi)}</span>
-              <button type="button" onclick="copyText('${esc(String(o.resi).replace(/'/g, ''))}', 'Resi copied!')" class="text-[10px] font-bold text-forest shrink-0">Copy</button>
+              <button type="button" data-copy="${esc(o.resi)}" onclick="copyFromEl(this, 'Resi copied!')" class="text-[10px] font-bold text-forest shrink-0">Copy</button>
             </div>`) : ''}
       </div>`
     : '';
@@ -2768,10 +2827,10 @@ function openOrderTimelineModal(orderId) {
       </div>
       ${isOrderCancelable(o)
         ? `<button type="button" onclick="openCancelOrderModal('${idSafe}')" class="w-full py-2 rounded-full bg-red-50 text-red-700 text-xs font-bold">${isId ? 'Batalkan Pesanan Ini' : 'Cancel This Order'}</button>`
-        : `<button type="button" onclick="openWaLink('Halo Baduy Forest Honey, saya ingin tanya status pesanan ${esc(o.id)}.')" class="w-full py-2 rounded-full border border-stone-200 text-xs font-semibold text-stone-700">${isId ? 'Hubungi Kami di WhatsApp' : 'Ask Help on WhatsApp'}</button>`}
+        : `<button type="button" onclick="askHelpOnOrder('${idSafe}')" class="w-full py-2 rounded-full border border-stone-200 text-xs font-semibold text-stone-700">${isId ? 'Hubungi Kami di WhatsApp' : 'Ask Help on WhatsApp'}</button>`}
     </div>
   `);
-          }
+}
 
 function openCancelOrderModal(orderId) {
   const o = state.orders.find((x) => String(x.id).replace(/[^A-Za-z0-9_-]/g, '') === orderId);
@@ -2835,7 +2894,7 @@ function reorderOrder(orderId) {
         for (let i = 0; i < qty; i++) addProductToBag(prod.id, true);
         added += qty;
       } else if (hamp) {
-        for (let i = 0; i < qty; i++) addHamperToBag(hamp.id);
+        for (let i = 0; i < qty; i++) addHamperToBag(hamp.id, true);
         added += qty;
       }
     });
@@ -2872,7 +2931,7 @@ function openSpendSummaryModal() {
       </div>
     </div>
   `);
-              }
+}
 
 // ---------------- APP BOOTSTRAP ----------------
 function initApp() {
